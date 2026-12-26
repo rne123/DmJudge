@@ -7,7 +7,7 @@
   "곡 목록 갱신 버튼",
   "8B 햄부기, 양손·트리거 트릴 인식"
  ],
- "bytes": 1878031,
+ "bytes": 1900776,
  "files": {
   "COACH.md": "52a8a48add08258c2e14789918c68727f828339e1baef237dbaf65b60ed76a1f",
   "INSTALL.bat": "c87e3e4f7abbc809cfdb8496c8f36732d0db7f1441d053416b2d40bb8c58970b",
@@ -15,7 +15,7 @@
   "LICENSE": "1dc4079bd1829793a637fd0c2defd96cc651f8318813fabc8dbf32d63c9c0600",
   "main.py": "8adb5a49577873b6280b79bad54f70ddfd9da30281212e3b84082c87b1dec504",
   "MANUAL.txt": "d0cc7351938fbb239d7a7686c1e6474fd588c5d1dc0ee548b4b7433f17d7acbe",
-  "README.md": "bd6c79ce9d51de533d224c1113e8318794623445f0cd3a9a4b15fa0f815e780e",
+  "README.md": "ea84a2e00b4a0ea1a2379b82fc4af343a5a5d3776127aaae979bcade52c321d7",
   "requirements.txt": "f2813a1d9487512cd986123bea9998b15caf41725754df1916eb6c552eba3182",
   "run_dev.bat": "c3c509ca771c01239c2db0188907e723d3db95e3dfbef6ba38de602726c159dc",
   "START.bat": "d72ef2cbd9c2d220fe96a73edc604a350946abeb8b746e07301621000ac16937",
