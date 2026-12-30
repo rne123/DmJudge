@@ -866,7 +866,7 @@ class App(GraphDraw):
         self.btn_tut = self._btn(top, "튜토리얼 보기", self.on_tutorial, primary=not self.started())
         self.btn_tut.pack(side="right")
         self._upd_seen = None
-        self._upd_told = getattr(self, "_upd_told", False)              # 말풍선으로 알린 버전: 켠 뒤 버전마다 한 번만 (화면을 다시 만들어도)
+        self._upd_told = False if self.upd_pop is not None else getattr(self, "_upd_told", False)      # 팝업으로 알린 버전: 켠 뒤 버전마다 한 번만 (화면을 다시 만들어도)
         self._upd_paint()
         ln = tk.Frame(r, bg=pal.BG)
         ln.pack(fill="x", padx=16, pady=(1, 8))
@@ -2519,16 +2519,51 @@ class App(GraphDraw):
             return
         self.root.after(250 if u.busy or u.state == "ready" else 2000, self._upd_tick)
 
+    upd_pop = None
+
     def _upd_tell(self):
-        """종에 빨간 점이 있으면 켤 때마다 한 번, 종에 붙은 말풍선으로 알림. 게임 위로 튀어나오지 않게 디맥냥이가 앞에 있을 때만"""
-        if (not self.upd.dot or self._upd_told in (True, self.upd.info.get("version")) or self.upd_box is not None or getattr(self, "_helps", {})
-                or self.ses.in_song() or not self.btn_upd.winfo_viewable() or self.root.focus_displayof() is None):
+        """이전 버전이면 켤 때마다 한 번, 디맥냥이 창 한가운데에 팝업으로 (2026-12-31 사용자 요청: 빨간 점만으로는 모름).
+        창 안에 그리므로 게임 위로 튀어나오거나 게임에서 빠져나오게 하지 않음. 치는 중·튜토리얼 중에는 끝난 뒤에"""
+        if (not self.upd.dot or self.upd.busy or self._upd_told in (True, self.upd.info.get("version")) or self.upd_box is not None
+                or self.tut is not None or self.ses.in_song() or not self.btn_upd.winfo_viewable()):
             return
+        from .update import VERSION
         self._upd_told = self.upd.info.get("version")
-        self._help("업데이트가 있습니다", "업데이트가 있습니다", at=self.btn_upd, click=self.on_upd)
+        self._upd_later()
+        self._help_close()
+        b = self.upd_pop = tk.Frame(self.root, bg=pal.CARD, highlightthickness=2, highlightbackground=pal.OKC)
+        f = tk.Frame(b, bg=pal.CARD)
+        f.pack(fill="both", padx=24, pady=20)
+        self._lbl(f, "새 버전이 나왔어요", 15, True).pack(pady=(0, 14))
+        g = tk.Frame(f, bg=pal.CARD)
+        g.pack()
+        for y, (name, v, c) in enumerate((("현재 버전", VERSION, pal.DIM), ("최신 버전", self.upd.info.get("version"), pal.OKC))):
+            self._lbl(g, name, 11, fg=pal.DIM).grid(row=y, column=0, sticky="w", padx=(0, 24), pady=3)
+            self._lbl(g, "v%s" % v, 14, True, fg=c).grid(row=y, column=1, sticky="w", pady=3)
+        self._para(f, "설정과 기록은 그대로 남고, 끝나면 저절로 다시 켜져요.", 9).pack(fill="x", pady=(14, 0))
+        r = tk.Frame(f, bg=pal.CARD)
+        r.pack(pady=(16, 0))
+        self._btn(r, "업데이트하기", self._upd_now, primary=True).pack(side="left")
+        self._btn(r, "나중에", self._upd_later).pack(side="left", padx=(8, 0))
+        b.place(relx=0.5, rely=0.42, anchor="center", width=400)
+        b.lift()
+
+    def _upd_later(self):
+        b, self.upd_pop = self.upd_pop, None
+        if b is not None:
+            b.destroy()
+
+    def _upd_now(self):
+        """팝업의 [업데이트하기]: 종의 알림 상자를 열고 바로 받기 시작 (안 되면 거기에 까닭과 [깃허브로 가기]가 나옴)"""
+        self._upd_later()
+        self.on_upd_go()                                       # 먼저 받기 시작: on_upd는 새 버전 확인부터 다시 할 수 있음
+        if self.upd_box is None:
+            self._upd_open()
+            self.root.after(250, self._upd_watch)
 
     def on_upd(self):
         self._upd_told = (self.upd.info or {}).get("version", False)
+        self._upd_later()
         self._help_close()
         if self.upd_box is not None:
             return self._upd_close()

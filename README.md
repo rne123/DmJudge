@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.9.9-ffd166" alt="version 0.9.9">
+  <img src="https://img.shields.io/badge/version-0.9.10-ffd166" alt="version 0.9.10">
   <img src="https://img.shields.io/badge/Windows-10_·_11-3ab7ff" alt="Windows 10 · 11">
   <img src="https://img.shields.io/badge/buttons-4B_·_5B_·_6B_·_8B-6fcf7f" alt="buttons 4B · 5B · 6B · 8B">
   <img src="https://img.shields.io/badge/language-KO_·_EN_·_JA_·_ZH-b388ff" alt="language KO · EN · JA · ZH">
@@ -461,7 +461,7 @@
 
 ## 업데이트
 
-오른쪽 위 **종에 빨간 점**이 뜨면 새 버전이 나온 거예요. 눌러서 **[업데이트하기]** 를 누르면 저절로 바뀌고 다시 켜져요. 직접 보고 받고 싶으면 **[깃허브로 가기]** 를 누르세요. 설정과 기록은 그대로 남아요.
+새 버전이 나오면 창 한가운데에 팝업이 뜨고, 오른쪽 위 **종에 빨간 점**이 남아요. **[업데이트하기]** 를 누르면 저절로 바뀌고 다시 켜져요. 직접 보고 받고 싶으면 **[깃허브로 가기]** 를 누르세요. 설정과 기록은 그대로 남아요.
 
 <details>
 <summary><b>종이 없는 버전(v0.7.0까지)이거나 자동 업데이트가 안 될 때</b></summary>
@@ -474,6 +474,9 @@
 </details>
 
 ## 업데이트 내역
+
+### v0.9.10
+- **업데이트 팝업**: 이전 버전을 쓰고 있으면 디맥냥이 창 한가운데에 현재 버전과 최신 버전을 보여 줘요. **[업데이트하기]** 를 누르면 바로 받아요. 치는 중에는 뜨지 않아요.
 
 ### v0.9.9
 - **노트·키 안내**: 노트나 키를 제대로 못 읽은 판은 왜 그런지 알려 드려요. 키 설정이 다른지, 키보드 입력이 막혔는지, 노트가 안 보였는지 나눠서 말하고, 어느 줄인지도 보여 줘요.
