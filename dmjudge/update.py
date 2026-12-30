@@ -17,7 +17,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.9.8"
+VERSION = "0.9.9"
 MAX_BYTES = 40 * 1024 * 1024
 _BUSY = ("check", "down", "test")
 
@@ -29,6 +29,11 @@ def repo():
 
 def info_url():
     return "https://raw.githubusercontent.com/rne123/%s/main/version.json" % repo()
+
+
+def info_url2():
+    """info_url이 안 될 때"""
+    return "https://api.github.com/repos/rne123/%s/contents/version.json?ref=main" % repo()
 
 
 def page_url():
@@ -103,7 +108,8 @@ def safe(p):
 
 def _get(url, limit, step=None):
     import urllib.request
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "DmJudge-update"}), timeout=12) as r:
+    h = {"User-Agent": "DmJudge-update", "Accept": "application/vnd.github.raw"} if "//api." in url else {"User-Agent": "DmJudge-update"}
+    with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=12) as r:
         out = bytearray()
         while True:
             b = r.read(65536)
@@ -155,9 +161,49 @@ def _move(src, dst):
 
 
 # ---------------------------------------------------------------- 받기 (따로 도는 스레드에서)
+def _first(*ways):
+    """차례로 해 보고 처음 된 것. 모두 안 되면 마지막 오류. 인터넷 오류일 때만 다음으로 넘어감"""
+    import http.client
+    for i, f in enumerate(ways):
+        try:
+            return f()
+        except (OSError, http.client.HTTPException):          # URLError·끊김·시간 초과는 모두 OSError
+            if i == len(ways) - 1:
+                raise
+            time.sleep(1.0)
+
+
+def tag_url(ver, p):
+    """그 버전으로 올린 파일 하나 (버전 태그라서 나중에 안 바뀜)"""
+    return "https://raw.githubusercontent.com/rne123/%s/v%s/%s" % (repo(), ver, p)
+
+
+def one_by_one(d, step=None):
+    """압축 파일을 못 받을 때(그 주소만 막히거나 끊기는 곳이 있음, 2026-12-30 제보): 파일을 하나씩 받아 같은 모양의 압축으로 만듦.
+    맞는 파일인지는 unpack이 똑같이 확인함"""
+    import io
+    import zipfile
+    out, n = io.BytesIO(), 0
+    v = d["version"]
+    with zipfile.ZipFile(out, "w") as z:
+        for p in ["version.json"] + sorted(d["files"]):
+            if p != "version.json" and not safe(p):
+                raise Mixed(p)
+            u = tag_url(v, p)
+            b = _first(lambda: _get(u, MAX_BYTES), lambda: _get(u, MAX_BYTES))
+            n += len(b)
+            if n > MAX_BYTES * 2:
+                raise ValueError("파일이 너무 커요")
+            z.writestr("x/" + p, b)
+            if step:
+                step(n)
+    return out.getvalue()
+
+
 def fetch_info():
     """저장소의 최신 버전 정보"""
-    d = json.loads(_get(info_url(), 200000).decode("utf-8"))
+    u = info_url()
+    d = json.loads(_first(lambda: _get(u, 200000), lambda: _get(u, 200000), lambda: _get(info_url2(), 200000)).decode("utf-8"))
     if num(d.get("version")) is None:
         raise ValueError("버전 정보를 읽지 못했어요")
     return d
@@ -371,12 +417,18 @@ class Updater:
             try:
                 fn()
             except Exception as e:
+                import http.client
                 import urllib.error
+                net = isinstance(e, (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException))
                 if isinstance(e, Mixed):
                     self.why = "새 버전이 아직 다 올라오지 않았어요. 잠시 뒤에 다시 해 주세요."
                 elif isinstance(e, Parts):
                     self.why = "이번 버전은 필요한 부품이 달라서 새로 받아야 해요. [깃허브로 가기]에서 받아 주세요."
-                elif isinstance(e, (urllib.error.URLError, TimeoutError, ConnectionError)):
+                elif net and state == "down":                  # 버전 정보는 받았는데 파일을 못 받음
+                    from .config import log_error
+                    log_error("업데이트 받기")
+                    self.why = "새 버전 파일을 받지 못했어요. 잠시 뒤에 다시 해 보고, 계속 안 되면 [깃허브로 가기]에서 받아 주세요."
+                elif net:
                     self.why = "새 버전 정보를 받지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요."
                 else:
                     from .config import log_error
@@ -400,7 +452,8 @@ class Updater:
 
             def step(n):
                 self.pct = min(99, int(100 * n / size))
-            blob = _get(zip_url(), MAX_BYTES, step)
+            z = zip_url()
+            blob = _first(lambda: _get(z, MAX_BYTES, step), lambda: _get(z, MAX_BYTES, step), lambda: one_by_one(self.info, step))
             d = unpack(blob)
             self.state = "test"
             try_new()

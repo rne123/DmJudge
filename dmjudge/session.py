@@ -226,6 +226,7 @@ class Session:
         self._gkeys = deque(maxlen=256)   # 최근 누른 게임 키 (t, kid) — 버린 도달과 맞춰 곡 시작을 알아냄
         self._reopen_t = -1e18     # 키 입력으로 곡 시작을 알아낸 시각
         if not hasattr(self, "raw"):
+            self._others = deque(maxlen=5000)      # 게임 키가 아닌 키가 눌린 때
             self.raw = []          # 진단용 원본 기록 (초기화해도 유지, [CSV 저장] 때 _raw.csv로)
         if not hasattr(self, "results"):
             self.results = load_results()   # 결과 화면으로 모은 곡들 (파일에 저장, 영점 추천용)
@@ -263,6 +264,8 @@ class Session:
 
     def on_key(self, kid, is_down, t):
         if kid not in self._game_keys:
+            if is_down:                          # 무슨 키인지는 남기지 않고 눌린 때만: 키 설정이 다른지, 입력이 아예 막혔는지 가르는 데 씀
+                self._others.append(t)
             return      # 게임 키가 아니면 기록도 처리도 하지 않음 (채팅·비밀번호 등 다른 입력이 _raw.csv에 남지 않게)
         self.log("key", kid, int(bool(is_down)), round(t, 2))
         if self.paused:
@@ -491,6 +494,11 @@ class Session:
         if tot_ > 0 and not (0.85 * tot_ <= len(hits) <= 1.10 * tot_):
             rec["use"], rec["excl"] = False, "노트 수 %+d%%" % round(100.0 * (len(hits) / tot_ - 1))
             self.log("excl", len(hits), tot_)
+            try:
+                rec["why"] = self.why_excl(rec, m, g, vals)
+            except Exception:                    # 안내를 못 만들어도 기록은 그대로
+                from .config import log_error
+                log_error("노트·키 확인")
             if hits and not self.read_ok({"game": vals, "n": len(hits)}):     # 판정 타이밍 추천에서도 뺌: 일부만 읽은 판의 평균은 내 평균이 아님
                 self._off = getattr(self, "_off", []) + [(hits[0][0] - 1.0, hits[-1][0] + 1.0)]
         elif self.unsure and button is None:     # 노트로도 게임 글자로도 버튼을 확인하지 못한 판: 틀린 값이 영점에 섞이지 않게
@@ -517,15 +525,85 @@ class Session:
             k += r[1] == "key" and r[3] == 1
         if tot < 100:
             return self.SHORT
+        m = self.active_mode()
+        if m is not None and self.raw:
+            t1 = self.raw[-1][0]
+            self._note_log(m, t0, t1, self._lane_counts(m, t0, t1), tot)
         if a < 0.5 * tot:
-            return "게임 노트 %d개 중 %d개만 보여서 이 판은 쓸 수 없어요. [영역 보정]을 다시 해 주세요." % (tot, a)
+            return "게임 노트 %d개 중 %d개만 보여서 이 판은 쓸 수 없어요. [영역 보정]을 다시 해 주세요." % (tot, a) + "\n" + self.TELL
         if k < 0.3 * tot:
-            return self.NO_KEYS
-        return "노트 %d개 중 %d개만 키와 맞아서 이 판은 쓸 수 없어요. [설정]의 [키 설정]이 게임과 같은지 확인해 주세요." % (tot, n)
+            return self._keys_msg(t0)
+        return "노트 %d개 중 %d개만 키와 맞아서 이 판은 쓸 수 없어요. [설정]의 [키 설정]이 게임과 같은지 확인해 주세요." % (tot, n) + "\n" + self.TELL
 
     SHORT = "노트가 100개보다 적은 곡이라 영점 추천과 오답노트에는 넣지 않았어요."
-    NO_KEYS = ("노트는 보이는데 키 입력이 안 들어와요. 키보드로 치고 있다면 [설정]의 [키 설정]이 게임과 같은지 확인해 주세요. 패드 입력은 읽지 못해요. "
-               "게임을 관리자 권한으로 켰다면 디맥냥이도 관리자 권한으로 켜야 해요.")
+    TELL = "같은 일이 계속되면 [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 보내 주세요."
+    NO_KEYS = ("노트는 보이는데 키보드 입력이 하나도 안 들어와요. 게임을 관리자 권한으로 켰다면 디맥냥이도 관리자 권한으로 켜 주세요. "
+               "키를 바꿔 주는 프로그램이나 보안 프로그램도 확인해 주세요. 패드 입력은 읽지 못해요." + "\n" + TELL)
+    OTHER_KEYS = "노트는 보이는데 [키 설정]에 없는 키만 눌려요. [설정]의 [키 설정]을 게임과 똑같이 맞춰 주세요." + "\n" + TELL
+
+    def _keys_msg(self, t0):
+        """t0 뒤로 게임 키가 안 들어온 까닭: 다른 키는 눌렸으면 키 설정, 아무것도 없으면 입력이 막힌 것"""
+        return self.OTHER_KEYS if sum(1 for t in self._others if t >= t0) >= 20 else self.NO_KEYS
+
+    def _lane_counts(self, m, t0, t1, hits=()):
+        """{레인: [화면에서 본 노트, 그 레인 키를 누른 횟수, 서로 맞은 수]}"""
+        ln = LANES_OF.get(m, 6)
+        n = {c: [0, 0, 0] for c in mode_channels("8B" if ln == 6 else m)}      # 트리거 키가 하나도 안 들어온 8B는 6B로 보임: 트리거 노트도 셈
+        for r in reversed(self.raw):
+            if r[0] < t0 - 5000.0:
+                break
+            if r[1] == "arr" and r[2] == ln and r[5] >= 1.0 and t0 <= r[4] <= t1:
+                c, k = r[3], 0
+            elif r[1] == "key" and r[3] == 1 and t0 <= r[4] <= t1:
+                c, k = self.key_to_ch.get(m, {}).get(r[2]), 1
+            else:
+                continue
+            if c in n:
+                n[c][k] += 1
+        for h in hits:
+            if h[2] in n:
+                n[h[2]][2] += 1
+        return n
+
+    def _note_log(self, m, t0, t1, n, tot=None, brk=None):
+        """[의견 보내기]로 받을 때 까닭을 알 수 있게 개수만 남김 (어떤 키인지·언제 눌렀는지는 안 남김)"""
+        from .config import CH_LABEL, log_note
+        fps = [r[2] for r in self.raw[-200000:] if r[1] == "cap" and t0 <= r[0] <= t1]
+        log_note("노트·키 확인", "%s · 게임 노트 %s (BREAK %s) · 본 노트 %d · 키와 맞음 %d · 키 설정에 없는 키 %d번 · 화면 %.0f장/초\n%s" % (
+            m, "?" if tot is None else tot, "?" if brk is None else brk, sum(v[0] for v in n.values()), sum(v[2] for v in n.values()),
+            sum(1 for t in self._others if t0 <= t <= t1), float(np.median(fps)) if fps else 0.0,
+            "\n".join("%s: 노트 %d, 누름 %d, 맞음 %d" % ((CH_LABEL.get(c, c),) + tuple(v)) for c, v in n.items())))
+
+    def why_excl(self, rec, m, g, vals):
+        """노트 수가 게임과 안 맞아 뺀 판의 까닭 → (종류, 안내 글). 종류: key 키 설정 / unseen 노트를 못 봄 / extra 너무 많이 봄 / missed 안 친 노트가 많음 / pair 짝이 안 맞음"""
+        from .config import CH_LABEL
+        tot, brk = sum(int(v) for v in vals), int(rec["brk"])
+        t0, t1 = g[0] - 500.0, g[1] + 1000.0
+        n = self._lane_counts(m, t0, t1, g[2])
+        seen, name = sum(v[0] for v in n.values()), lambda cs: ", ".join(CH_LABEL.get(c, c) for c in cs)
+        hint = self.key_hint(rec)
+        trig = n["TL"][0] + n["TR"][0] if m == "6B" else 0
+        bad = [x[1] for x in self.key_fixes + self.key_miss]
+        if bad:
+            kind, tx = "key", "키가 게임과 다른 것 같아요: %s" % name(bad) + "\n" + "[설정]의 [키 설정]에서 확인해 주세요."
+        elif hint and trig:                      # 8B인데 트리거 키가 안 들어와 6B로 보인 판
+            kind, tx = "trig", ("트리거 노트가 %d개 내려왔는데 트리거 키가 안 눌렸어요. 8B였다면 [설정]의 [키 설정]에서 8B 트리거 키를 확인해 주세요." % trig)
+        elif seen < 0.85 * tot:
+            kind, tx = "unseen", "게임 노트 %d개 중 %d개만 보였어요." % (tot, seen)
+            dark = [c for c, v in n.items() if v[1] >= 20 and v[0] < 0.5 * v[1]]
+            if dark and any(v[1] >= 20 and c not in dark for c, v in n.items()):      # 모두 안 보였으면 어디인지 말할 것이 없음
+                tx += "\n" + "특히 안 보인 곳: %s" % name(dark)
+            tx += "\n" + ("기어를 가린 창이 없는지, 치는 동안 게임이 맨 앞에 있었는지 봐 주세요. FADE를 썼다면 [설정]의 [게임 이펙터 FADE]에서 고르고, "
+                   "그래도 그러면 [영역 보정]을 다시 해 주세요.")
+        elif len(g[2]) > 1.10 * tot or seen > 1.15 * tot:
+            kind, tx = "extra", "게임 노트는 %d개인데 %d개로 봤어요. 노트가 아닌 것이 섞인 것 같아요. [영역 보정]을 다시 해 주세요." % (tot, max(seen, len(g[2])))
+        elif len(g[2]) >= 0.85 * (tot - brk):
+            return "missed", "노트는 잘 보였어요. 안 누른 노트가 많은 판이라 뺐어요."
+        else:
+            kind, tx = "pair", "노트는 보였는데 %d개 중 %d개만 누른 키와 맞았어요. [키 설정]과 판정 타이밍이 게임과 같은지 확인해 주세요." % (seen, len(g[2]))
+        self._note_log(m, t0, t1, n, tot, brk)
+        return kind, tx + "\n" + self.TELL
+
     _no_key = 0                  # 마지막 키 입력 뒤에 지나간 확실한 노트 수
 
     # 노트를 절반 넘게 못 보고 있는가: 화면은 더 안 보고, 누른 키와 잡은 노트의 수만 견줌. 키 50번을 한 묶음으로 네 묶음 잇따라
@@ -556,11 +634,18 @@ class Session:
         if self._no_key < 60:
             return None
         self._no_key = -100000                   # 키가 다시 들어올 때까지 또 알리지 않음
-        return self.NO_KEYS
+        t1 = self._pc() * 1000.0
+        self._nk = self._keys_msg(t1 - 60000.0)
+        m = self.active_mode()
+        if m is not None:
+            self._note_log(m, t1 - 60000.0, t1, self._lane_counts(m, t1 - 60000.0, t1))
+        return self._nk
+
+    _nk = NO_KEYS
 
     def notes_bad(self):
         """no_keys가 알린 문제가 아직 그대로면 그 글 (해결되면 None)"""
-        return self.BLIND if self._bl_bad < -1000 else self.NO_KEYS if self._no_key < -1000 else None
+        return self.BLIND if self._bl_bad < -1000 else self._nk if self._no_key < -1000 else None
 
     def _undo_window(self):
         """래더 화면을 보고 바꿔 둔 100% 범위를 원래대로 (그사이 사용자가 바꿨으면 그대로 둠)"""

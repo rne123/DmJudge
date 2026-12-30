@@ -1565,8 +1565,8 @@ class App(GraphDraw):
         self.lbl_fb = self._para(r)
         self.lbl_fb.pack(side="left", fill="x", expand=True, padx=(12, 0))
         self._hold(self.lbl_fb, self.FB_FAIL)
-        self._para(b, "위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 친 기록, 설정, 키 입력은 보내지 않아요." if F.PIC_URL else
-                   "위에 쓴 글과 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 친 기록, 설정, 키 입력은 보내지 않아요.").pack(fill="x", pady=(10, 0))
+        self._para(b, "위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 노트를 못 읽은 판이 있으면 줄마다 노트 수와 누른 횟수도 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요." if F.PIC_URL else
+                   "위에 쓴 글과 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 노트를 못 읽은 판이 있으면 줄마다 노트 수와 누른 횟수도 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요.").pack(fill="x", pady=(10, 0))
         self._say_fb(*self._fb_msg)
 
     def _say_fb(self, text, bad=False):

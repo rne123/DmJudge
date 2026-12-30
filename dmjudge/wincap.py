@@ -174,7 +174,7 @@ class Peek:
         self.th, self.im, self.bad, self.none = None, None, 0, False
 
     def ask(self):
-        if self.bad >= 3 or self.th is not None and self.th.is_alive():
+        if self.bad >= 3 or self.busy():
             return
 
         def work():
@@ -188,6 +188,9 @@ class Peek:
                     log_error("가려진 게임 화면 찍기")
         self.th = threading.Thread(target=work, daemon=True)
         self.th.start()
+
+    def busy(self):
+        return self.th is not None and self.th.is_alive()
 
     def take(self):
         im, self.im = self.im, None

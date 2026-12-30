@@ -161,6 +161,21 @@ def log_error(where, tb=None):
     return True
 
 
+_NOTES = [0]
+
+
+def log_note(where, txt):
+    """오류는 아니지만 까닭을 찾는 데 필요한 것(노트·키를 못 읽은 판의 개수)을 error_log.txt에. 켤 때마다 20번까지"""
+    _NOTES[0] += 1
+    if _NOTES[0] > 20:
+        return
+    try:
+        with open(os.path.join(app_dir(), "error_log.txt"), "a", encoding="utf-8") as f:
+            f.write("[%s] %s\n%s\n\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), where, txt))
+    except Exception:
+        pass
+
+
 LOCKED = set()               # 사본으로 켠 파일: 옛 내용으로 원래 파일을 덮어쓰지 않게 이번에는 저장하지 않음
 SAVE_BAD = {}                # 지금 저장이 안 되고 있는 파일 {이름: True}: 다시 저장되면 빠짐 (화면 위 빨간 막대)
 FILE_MSGS = []               # 파일 문제 알림 (본체가 상태줄에 띄움)

@@ -3047,12 +3047,6 @@
 "自由模式",
 "自由模式"
 ],
-"노트는 보이는데 키 입력이 안 들어와요. 키보드로 치고 있다면 [설정]의 [키 설정]이 게임과 같은지 확인해 주세요. 패드 입력은 읽지 못해요. 게임을 관리자 권한으로 켰다면 디맥냥이도 관리자 권한으로 켜야 해요.": [
-"Notes are visible but no key input is coming in. If you play on a keyboard, check that [Key settings] in [Settings] match the game. Controller input can't be read. If the game runs as administrator, DmJudge must too.",
-"ノーツは見えますがキー入力が入ってきません。キーボードなら[設定]の[キー設定]がゲームと同じか確認してください。パッド入力は読めません。ゲームを管理者権限で起動しているなら、DmJudgeも管理者権限で起動してください。",
-"能看到音符，但没有收到按键输入。如果用键盘打，请确认 [设置] 中的 [按键设置] 与游戏一致。无法读取手柄输入。如果游戏以管理员身份运行，DmJudge 也需要以管理员身份运行。",
-"能看到音符，但沒有收到按鍵輸入。如果用鍵盤打，請確認 [設定] 中的 [按鍵設定] 與遊戲一致。無法讀取手柄輸入。如果遊戲以管理員身份執行，DmJudge 也需要以管理員身份執行。"
-],
 "노트를 많이 놓치고 있는 것 같아요. 이 판의 숫자는 틀릴 수 있어요. 게임 이펙터 FADE IN을 쓴다면 [설정]의 [게임 이펙터 FADE]에서 골라 주세요. FADE IN 2는 읽지 못해요. 안 쓴다면 튜토리얼에서 기어 위치와 노트 스킨을 다시 맞춰 주세요.": [
 "Many notes seem to be missed, so this song's numbers may be wrong. If you use the game effector FADE IN, choose it under [Game effector FADE] in [Settings]. FADE IN 2 can't be read. If you don't, set the gear position and note skin again in the tutorial.",
 "ノーツをかなり見落としているようです。この回の数字は間違っているかもしれません。ゲームエフェクターのFADE INを使うなら、[設定]の[ゲームエフェクター FADE]で選んでください。FADE IN 2は読めません。使っていないなら、チュートリアルでギアの位置とノーツスキンを合わせ直してください。",
@@ -5267,12 +5261,6 @@
 "游戏的 %s 个音符中读取了 %s 个。",
 "遊戲的 %s 個音符中讀取了 %s 個。"
 ],
-" 다 읽지는 못해서 이 판은 영점에 안 써요.": [
-" Not all were read, so this song isn't used for syncing.",
-" 全部は読めなかったので、この回はズレ補正に使いません。",
-" 未能全部读取，因此这一局不用于同步。",
-" 未能全部讀取，因此這一局不用於同步。"
-],
 " 자리에서 노트를 쳤는데 정해 둔 키가 안 눌렸어요.": [
 ": you hit notes there, but the assigned key wasn't pressed.",
 "でノーツを叩きましたが、決めたキーが押されていません。",
@@ -5374,12 +5362,6 @@
 "まだ計算するノーツが足りません。 ",
 "音符数量还不够计算。",
 "音符數量還不夠計算。"
-],
-"방금 판은 노트를 다 읽지 못해서 뺐어요 (%s). 디맥냥이 창이 기어를 가리지 않는지 봐 주세요.\n": [
-"The last song was left out because not all notes were read (%s). Check that the DmJudge window doesn't cover the gear.\n",
-"今の回はノーツを全部読めなかったので除きました (%s)。DmJudgeのウィンドウがギアを隠していないか見てください。\n",
-"刚才一局未能读取全部音符，已排除 (%s)。请检查 DmJudge 窗口是否挡住下落区。\n",
-"剛才一局未能讀取全部音符，已排除 (%s)。請檢查 DmJudge 視窗是否擋住下落區。\n"
 ],
 "귀판정으로 재기 시작했어요.": [
 "Started measuring by ear.",
@@ -7247,18 +7229,6 @@
 "没有错误记录。请用文字描述遇到的问题。",
 "沒有錯誤記錄。請用文字描述遇到的問題。"
 ],
-"위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 친 기록, 설정, 키 입력은 보내지 않아요.": [
-"Only your message, the picture you added and the DmJudge version are sent. The error log is sent only if you turn it on. Play records, settings and key input are never sent.",
-"送るのは、書いた文章、追加した画像、DmJudgeのバージョンだけです。エラー記録はオンにしたときだけ送ります。プレイ記録、設定、キー入力は送りません。",
-"只会发送你写的内容、添加的图片和 DmJudge 版本。错误记录只在打开时发送。不会发送游玩记录、设置和按键。",
-"只會傳送你寫的內容、加入的圖片和 DmJudge 版本。錯誤記錄只在開啟時傳送。不會傳送遊玩記錄、設定和按鍵。"
-],
-"위에 쓴 글과 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 친 기록, 설정, 키 입력은 보내지 않아요.": [
-"Only your message and the DmJudge version are sent. The error log is sent only if you turn it on. Play records, settings and key input are never sent.",
-"送るのは、書いた文章とDmJudgeのバージョンだけです。エラー記録はオンにしたときだけ送ります。プレイ記録、設定、キー入力は送りません。",
-"只会发送你写的内容和 DmJudge 版本。错误记录只在打开时发送。不会发送游玩记录、设置和按键。",
-"只會傳送你寫的內容和 DmJudge 版本。錯誤記錄只在開啟時傳送。不會傳送遊玩記錄、設定和按鍵。"
-],
 "곡 기록 %d개를 아직 저장하지 못했어요. 디맥냥이를 끄지 말아 주세요. 30초마다 다시 시도할게요. 디스크에 남은 공간이 있는지, 디맥냥이 폴더에 쓸 수 있는지 봐 주세요.": [
 "%s play record(s) not saved yet. Please keep DmJudge open. Retrying every 30 seconds. Check that the disk has free space and that the DmJudge folder is writable.",
 "まだ保存できていないプレイ記録が%s件あります。DmJudgeを閉じないでください。30秒ごとに再試行します。ディスクの空き容量と、DmJudgeのフォルダーに書き込めるかを確認してください。",
@@ -7414,5 +7384,101 @@
 "✓ 難易度が高い順",
 "✓ 难度从高到低",
 "✓ 難度由高到低"
+],
+"새 버전 파일을 받지 못했어요. 잠시 뒤에 다시 해 보고, 계속 안 되면 [깃허브로 가기]에서 받아 주세요.": [
+"Couldn't download the new version. Try again in a moment. If it keeps failing, download it from [Go to GitHub].",
+"新しいバージョンのファイルを受け取れませんでした。少し待ってからもう一度試し、それでもだめなら[GitHubへ]から受け取ってください。",
+"没能下载新版本。请稍后再试，如果还是不行，请从[前往 GitHub]下载。",
+"無法下載新版本。請稍後再試，如果還是不行，請從[前往 GitHub]下載。"
+],
+"위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 노트를 못 읽은 판이 있으면 줄마다 노트 수와 누른 횟수도 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요.": [
+"Only your message, the picture you added and the DmJudge version are sent. The error log is sent only if you turn it on. It then also has, for any song whose notes weren't read properly, the number of notes and key presses per lane. Play records, settings and which keys you pressed are never sent.",
+"送るのは、書いた文章、追加した画像、DmJudgeのバージョンだけです。エラー記録はオンにしたときだけ送ります。ノーツを読めなかった回があれば、レーンごとのノーツ数と押した回数も入っています。プレイ記録、設定、押したキーは送りません。",
+"只会发送你写的内容、添加的图片和 DmJudge 版本。错误记录只在打开时发送。如果有未能正常读取音符的一局，其中还会包含每条轨道的音符数和按键次数。不会发送游玩记录、设置和具体按了哪些键。",
+"只會傳送你寫的內容、加入的圖片和 DmJudge 版本。錯誤記錄只在開啟時傳送。如果有未能正常讀取音符的一局，其中還會包含每條軌道的音符數和按鍵次數。不會傳送遊玩記錄、設定和具體按了哪些鍵。"
+],
+"위에 쓴 글과 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 노트를 못 읽은 판이 있으면 줄마다 노트 수와 누른 횟수도 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요.": [
+"Only your message and the DmJudge version are sent. The error log is sent only if you turn it on. It then also has, for any song whose notes weren't read properly, the number of notes and key presses per lane. Play records, settings and which keys you pressed are never sent.",
+"送るのは、書いた文章とDmJudgeのバージョンだけです。エラー記録はオンにしたときだけ送ります。ノーツを読めなかった回があれば、レーンごとのノーツ数と押した回数も入っています。プレイ記録、設定、押したキーは送りません。",
+"只会发送你写的内容和 DmJudge 版本。错误记录只在打开时发送。如果有未能正常读取音符的一局，其中还会包含每条轨道的音符数和按键次数。不会发送游玩记录、设置和具体按了哪些键。",
+"只會傳送你寫的內容和 DmJudge 版本。錯誤記錄只在開啟時傳送。如果有未能正常讀取音符的一局，其中還會包含每條軌道的音符數和按鍵次數。不會傳送遊玩記錄、設定和具體按了哪些鍵。"
+],
+"같은 일이 계속되면 [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 보내 주세요.": [
+"If this keeps happening, turn on 'Include the error log' in [Feedback] and send it to us.",
+"何度も続くときは、[ご意見]で「エラー記録も一緒に送る」をオンにして送ってください。",
+"如果反复出现，请在 [意见反馈] 中打开“同时发送错误记录”后发送给我们。",
+"如果反覆出現，請在 [意見回饋] 中開啟「同時傳送錯誤記錄」後傳送給我們。"
+],
+"노트는 보이는데 키보드 입력이 하나도 안 들어와요. 게임을 관리자 권한으로 켰다면 디맥냥이도 관리자 권한으로 켜 주세요. 키를 바꿔 주는 프로그램이나 보안 프로그램도 확인해 주세요. 패드 입력은 읽지 못해요.": [
+"Notes are visible, but no keyboard input is coming in at all. If the game runs as administrator, run DmJudge as administrator too. Also check any key remapping or security software. Controller input can't be read.",
+"ノーツは見えますが、キーボード入力がまったく入ってきません。ゲームを管理者権限で起動しているなら、DmJudgeも管理者権限で起動してください。キーを置き換えるソフトやセキュリティソフトも確認してください。パッド入力は読めません。",
+"能看到音符，但完全没有收到键盘输入。如果游戏以管理员身份运行，请也以管理员身份运行 DmJudge。也请检查改键软件和安全软件。无法读取手柄输入。",
+"能看到音符，但完全沒有收到鍵盤輸入。如果遊戲以管理員身份執行，請也以管理員身份執行 DmJudge。也請檢查改鍵軟體和防毒軟體。無法讀取手把輸入。"
+],
+"노트는 보이는데 [키 설정]에 없는 키만 눌려요. [설정]의 [키 설정]을 게임과 똑같이 맞춰 주세요.": [
+"Notes are visible, but only keys that aren't in [Key settings] are being pressed. Set [Key settings] in [Settings] exactly as in the game.",
+"ノーツは見えますが、[キー設定]にないキーだけが押されています。[設定]の[キー設定]をゲームとまったく同じにしてください。",
+"能看到音符，但按下的都是 [按键设置] 中没有的键。请将 [设置] 中的 [按键设置] 改成与游戏完全一致。",
+"能看到音符，但按下的都是 [按鍵設定] 中沒有的鍵。請將 [設定] 中的 [按鍵設定] 改成與遊戲完全一致。"
+],
+"키가 게임과 다른 것 같아요: %s": [
+"These keys seem to differ from the game: %s",
+"キーがゲームと違うようです: %s",
+"这些按键似乎与游戏不一致：%s",
+"這些按鍵似乎與遊戲不一致：%s"
+],
+"[설정]의 [키 설정]에서 확인해 주세요.": [
+"Please check them in [Key settings] in [Settings].",
+"[設定]の[キー設定]で確認してください。",
+"请在 [设置] 的 [按键设置] 中确认。",
+"請在 [設定] 的 [按鍵設定] 中確認。"
+],
+"게임 노트 %d개 중 %d개만 보였어요.": [
+"Only {1} of the game's {0} notes were seen.",
+"ゲームのノーツ%s個のうち%s個しか見えませんでした。",
+"游戏的 %s 个音符中只看到 %s 个。",
+"遊戲的 %s 個音符中只看到 %s 個。"
+],
+"특히 안 보인 곳: %s": [
+"Mostly missed here: %s",
+"特に見えなかった場所: %s",
+"尤其没看到的位置：%s",
+"尤其沒看到的位置：%s"
+],
+"기어를 가린 창이 없는지, 치는 동안 게임이 맨 앞에 있었는지 봐 주세요. FADE를 썼다면 [설정]의 [게임 이펙터 FADE]에서 고르고, 그래도 그러면 [영역 보정]을 다시 해 주세요.": [
+"Check that no window covers the gear and that the game stayed in front while you played. If you used FADE, choose it under [Game effector FADE] in [Settings]. If it still happens, redo [Calibrate area].",
+"ギアを隠しているウィンドウがないか、プレイ中にゲームが一番手前にあったか確認してください。FADEを使ったなら[設定]の[ゲームエフェクター FADE]で選び、それでも続くなら[エリア補正]をやり直してください。",
+"请检查是否有窗口挡住下落区，以及游玩时游戏是否一直在最前面。如果用了 FADE，请在 [设置] 的 [游戏效果器 FADE] 中选择；仍不行的话请重新进行 [区域校准]。",
+"請檢查是否有視窗擋住下落區，以及遊玩時遊戲是否一直在最前面。如果用了 FADE，請在 [設定] 的 [遊戲效果器 FADE] 中選擇；仍不行的話請重新進行 [區域校正]。"
+],
+"게임 노트는 %d개인데 %d개로 봤어요. 노트가 아닌 것이 섞인 것 같아요. [영역 보정]을 다시 해 주세요.": [
+"The game had %s notes, but %s were seen. Something that isn't a note seems to be mixed in. Please redo [Calibrate area].",
+"ゲームのノーツは%s個ですが、%s個と読みました。ノーツでないものが混ざったようです。[エリア補正]をやり直してください。",
+"游戏有 %s 个音符，却读到 %s 个。似乎混入了不是音符的东西。请重新进行 [区域校准]。",
+"遊戲有 %s 個音符，卻讀到 %s 個。似乎混入了不是音符的東西。請重新進行 [區域校正]。"
+],
+"노트는 잘 보였어요. 안 누른 노트가 많은 판이라 뺐어요.": [
+"The notes were read fine. The song was left out because many notes weren't pressed.",
+"ノーツは正しく見えました。押していないノーツが多い回なので除きました。",
+"音符读取正常。因为这一局有很多音符没按，所以排除了。",
+"音符讀取正常。因為這一局有很多音符沒按，所以排除了。"
+],
+"노트는 보였는데 %d개 중 %d개만 누른 키와 맞았어요. [키 설정]과 판정 타이밍이 게임과 같은지 확인해 주세요.": [
+"The notes were seen, but only {1} of {0} matched your key presses. Check that [Key settings] and the judgement timing match the game.",
+"ノーツは見えましたが、%s個のうち%s個しか押したキーと合いませんでした。[キー設定]と判定タイミングがゲームと同じか確認してください。",
+"音符看到了，但 %s 个中只有 %s 个与按键对上。请确认 [按键设置] 和判定时机与游戏一致。",
+"音符看到了，但 %s 個中只有 %s 個與按鍵對上。請確認 [按鍵設定] 和判定時機與遊戲一致。"
+],
+" 이 판은 영점에 안 써요.": [
+" This song isn't used for syncing.",
+" この回はズレ補正に使いません。",
+" 这一局不用于同步。",
+" 這一局不用於同步。"
+],
+"방금 판은 영점에서 뺐어요 (%s).": [
+"The last song wasn't used for syncing (%s).",
+"今の回はズレ補正に使いませんでした (%s)。",
+"刚才一局不用于同步 (%s)。",
+"剛才一局不用於同步 (%s)。"
 ]
 }

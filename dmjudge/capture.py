@@ -531,7 +531,8 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     rs = {"n": 0, "last": None, "next": 0.0, "prev": None, "jtry": 0, "jwait": False, "cover": None,
           "m100": None, "told": False, "g": 0, "r": 0, "vals": None, "tdue": None, "tn": 0,
           "mid": None, "midp": None, "mids": 0.0, "lad": None, "btn": None,
-          "w0": None, "w": 0.0, "wg": 0.0, "saw": False, "blind": False, "said": False, "box": None, "away": 0.0, "hid": False, "end": False}      # w: 곡이 끝난 뒤 결과 화면이 나오는지 지켜본 것 (no_result)
+          "w0": None, "w": 0.0, "wg": 0.0, "saw": False, "blind": False, "said": False, "box": None, "away": 0.0, "hid": False, "end": False,
+          "tfor": None, "twin": False, "tpk": False}      # 이름 다시 읽기: 이미 게임 창만 찍어 본 결과 / 이번에 그렇게 할지 / 그렇게 찍는 중      # w: 곡이 끝난 뒤 결과 화면이 나오는지 지켜본 것 (no_result)
     # mid 등: 결과 화면 가운데 세 숫자: (멈춘 값, 화면, 가린 창) / 바로 앞에 읽은 값 / 마지막으로 보인 시각
 
     # 분석기 창이 결과 화면 숫자 자리를 가리는지 (1080p 기준 칸): 일반 결과 = 왼쪽 JUDGEMENT DETAILS,
@@ -632,9 +633,11 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                     rec["on"] = bool(cmd[1])
                 elif cmd[0] == "rcover":
                     rs["cover"] = cmd[1]
-                elif cmd[0] == "title":            # 곡 이름을 못 읽음(알림창에 가림 등) → 1.5초 뒤 결과 화면을 다시 찍어 보냄
+                elif cmd[0] == "title":            # 곡 이름을 못 읽음(알림창에 가림 등) → 결과 화면을 다시 찍어 보냄
                     if rs["vals"] is not None:
-                        rs["tdue"], rs["tn"] = time.perf_counter() * 1000.0 + 1500.0, 0
+                        # 처음 한 번은 바로, 게임 창만 (위에 뜬 다른 프로그램의 알림은 안 찍힘). 그래도 못 읽으면 1.5초마다 화면 그대로
+                        rs["twin"], rs["tfor"] = rs["tfor"] is not rs["vals"], rs["vals"]
+                        rs["tdue"], rs["tn"] = time.perf_counter() * 1000.0 + (0.0 if rs["twin"] else 1500.0), 0
                 elif cmd[0] == "reopen":
                     # 버려진 도달이 키 입력과 맞음(본체 판단) → 곡이 시작된 것: 다시 받는다
                     if jwatch.reopen():
@@ -662,21 +665,25 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             return
         if rs["tn"] % 2 == 0:                     # 새로 찍어 달라고 함
             grabber.full, peek.im = None, None
-            rs["hid"] = not game_in_front()
-            (peek.ask if rs["hid"] else ask_full)()
+            rs["tpk"] = rs["twin"] or not game_in_front()
+            (peek.ask if rs["tpk"] else ask_full)()
             rs["tn"] += 1
             return
-        full = peek.take() if rs["hid"] else take_full()
+        full = peek.take() if rs["tpk"] else take_full()
         if full is None:
+            if rs["tpk"] and not peek.busy() and not peek.works():      # 게임 창만 찍을 수 없음 (최소화·예전 윈도우): 화면 그대로 다시
+                rs["twin"], rs["tn"], rs["tdue"] = False, rs["tn"] + 1, now + 1000.0
+                if rs["tn"] >= 6:
+                    rs["tdue"] = rs["vals"] = None
             return
         rs["tn"] += 1
         try:
             small = to_1080(full)
-            same = (rs["hid"] or game_in_front()) and rs["vals"] in (read_result(small, False), read_open(small, False), read_center(small, False))
+            same = (rs["tpk"] or game_in_front()) and rs["vals"] in (read_result(small, False), read_open(small, False), read_center(small, False))
         except Exception:
             same = False
         if same:
-            q.put(("title", full, None if rs["hid"] else cover_now()))
+            q.put(("title", full, None if rs["tpk"] else cover_now()))
             rs["tdue"] = None
         elif rs["tn"] < 6:                        # 화면이 바뀌는 중이거나 잠깐 다른 창: 두 번 더
             rs["tdue"] = now + 1000.0

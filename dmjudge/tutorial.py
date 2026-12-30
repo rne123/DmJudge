@@ -961,7 +961,7 @@ class Tutorial:
             a._lbl(r, "이번 판", 10, True, anchor="w").pack(fill="x", pady=(10, 0))
             tot = sum(self.rec["game"])
             self.text(r, "게임 노트 %d개 중 %d개를 읽었어요." % (tot, self.rec["n"]) + (
-                "" if not self.rec.get("excl") else " 다 읽지는 못해서 이 판은 영점에 안 써요."))
+                " 이 판은 영점에 안 써요.") + ("\n" + self.rec["why"][1] if self.rec.get("why") else ""))
         fx = getattr(self.ses, "key_fixes", None) or []
         ms = getattr(self.ses, "key_miss", None) or []
         if fx or ms:
@@ -1364,7 +1364,8 @@ class Tutorial:
                 t = "추천 %+.1f을 넣어 뒀어요 (맞는 범위 ±%.1f). %s ±2.0 안으로 들어오면 끝이고, 이 화면을 닫고 쳐도 위쪽 막대가 알려 드려요." % (cur, half, go)
             a._cfg(self.z_btn, text="끝내기" if ok else "적용했어요" if put else "%+.1f로 맞추기" % z["best"] if can else "치는 중")
             if rs and rs[-1].get("excl"):
-                t = "방금 판은 노트를 다 읽지 못해서 뺐어요 (%s). 디맥냥이 창이 기어를 가리지 않는지 봐 주세요.\n" % rs[-1]["excl"] + t
+                w = rs[-1].get("why")
+                t = "방금 판은 영점에서 뺐어요 (%s)." % rs[-1]["excl"] + "\n" + (w[1] + "\n" if w else "") + t
             elif z.get("skip"):
                 t = z["skip"] + "\n" + t
         busy = on and (put or not can)

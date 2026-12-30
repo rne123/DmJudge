@@ -628,6 +628,36 @@ def _move(base, new):
         raise
 
 
+def _same_screen(g, old, counts):
+    """다시 찍은 g가 old와 같은 결과 화면인가: 판정 개수가 같거나, 왼쪽 판정표의 모양이 거의 같음"""
+    from .result_ocr import read, read_open
+    if any(v is not None and list(v) == list(counts) for v in (read(g, need_1080=False), read_open(g, need_1080=False))):
+        return True
+    a, b = (cv2.cvtColor(x[270:645, 90:430], cv2.COLOR_BGR2GRAY).astype(np.float32) for x in (g, old))
+    a, b = a - a.mean(), b - b.mean()
+    return float((a * b).sum()) > 0.9 * float(np.sqrt((a * a).sum() * (b * b).sum()) + 1e-6)
+
+
+def _uncovered(old, button, counts, ocr):
+    """위에 뜬 다른 프로그램의 알림(dm picker 등)이 제목을 가렸을 때: 게임 창만 바로 다시 찍어 읽음 (알림은 안 찍힘).
+    결과 화면의 빛줄기가 제목에 겹쳤을 수도 있어 두 번까지. 확실할 때만 정보, 아니면 None"""
+    from .wincap import game_picture
+    try:
+        for k in range(2):
+            if k:
+                time.sleep(0.4)
+            im = game_picture()
+            g = None if im is None else to_1080(im)
+            if g is None or not _same_screen(g, old, counts):
+                return None                   # 최소화했거나 화면이 벌써 바뀜
+            info = identify(g, button, ocr)
+            if info["sure"]:
+                return info
+    except OSError:                           # 이 윈도우에서는 안 됨
+        pass
+    return None
+
+
 def name_song(base, frame, cfg, button, when=None, ocr=ocr_windows, cover=None, ladder=None, counts=None, judge=None):
     """store로 저장해 둔 판의 곡 이름을 읽어 파일 이름을 바꾼다. 반환: (파일 이름(확장자 없음), 정보 dict)
     ladder: 래더 대기 화면에서 읽은 {"L", "round", "bar_y"} (결과 화면 대신 이 화면을 저장)
@@ -636,8 +666,11 @@ def name_song(base, frame, cfg, button, when=None, ocr=ocr_windows, cover=None, 
     info = identify_ladder(g, button, ladder["bar_y"], ocr) if ladder else identify(g, button, ocr)
     d = os.path.dirname(base)
     if not info["sure"] and not info.get("mission") and not info.get("ladder"):
-        known = by_jacket(g, d)
-        if known:
+        seen = _uncovered(g, button, counts, ocr) if counts else None
+        known = None if seen else by_jacket(g, d)
+        if seen:
+            info = seen
+        elif known:
             s = songs.best(known, None, button, info["diff"])
             info.update(title=known, song=s[0] if s else None, sure=True)
     title = info["title"] or "곡이름모름"

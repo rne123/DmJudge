@@ -744,6 +744,8 @@ def main():
                     if ses.relearn:
                         ses.relearn = False
                         cmd_q.put(("relearn",))
+                    w_ = rec.get("why") if rec is not None else None      # 노트나 키를 제대로 못 읽은 판: 까닭과 할 일 (키는 바꾸는 단추가 있는 막대가 따로 뜸)
+                    app.fail("read", w_[1] if w_ and w_[0] in ("trig", "unseen", "extra", "pair") else None)
                     if rec is None and ses.why_none:
                         app.set_status(msg=ses.why_none)
                     if ses._undo_window():             # 일반 결과 화면 = 래더가 아님: 래더 화면을 보고 바꾼 판정 범위를 되돌림
