@@ -55,13 +55,16 @@ def difficulty(g):
 
 def difficulty_open(g):
     """오픈매치 결과 화면(점수 아래 '8B TUNES' 띠 오른쪽 칸)의 난이도. 실제 화면으로 본 것은 SC뿐이라 나머지는 None"""
-    hsv = cv2.cvtColor(g[842:859, 462:515], cv2.COLOR_BGR2HSV)
-    m = (hsv[..., 1] > 120) & (hsv[..., 2] > 150)
-    cols = np.where(m.sum(0) >= 2)[0]
-    if m.sum() < 40 or not len(cols):
-        return None
-    w, h = int(cols.max() - cols.min() + 1), float(np.median(hsv[m][:, 0]))
-    return "SC" if 15 <= w <= 30 and 145 <= h <= 165 else None
+    for x in (462, 562):                      # 한 명일 때 / 둘이 친 방 (왼쪽이 나)
+        hsv = cv2.cvtColor(g[842:859, x:x + 53], cv2.COLOR_BGR2HSV)
+        m = (hsv[..., 1] > 120) & (hsv[..., 2] > 150)
+        cols = np.where(m.sum(0) >= 2)[0]
+        if m.sum() < 40 or not len(cols):
+            continue
+        w, h = int(cols.max() - cols.min() + 1), float(np.median(hsv[m][:, 0]))
+        if 15 <= w <= 30 and 145 <= h <= 165:
+            return "SC"
+    return None
 
 
 # ------------------------------------------------------------ 글자 영역 (OCR에 넘길 그림)
@@ -282,6 +285,9 @@ def _jacket(g):
     return (a - a.mean()) / (a.std() + 1e-6)
 
 
+_JACKETS = {}          # (사진 경로, 바뀐 때) → 재킷 그림. 이름을 못 읽을 때마다 사진을 모두 다시 열지 않게 (PR #2에서 가져옴)
+
+
 def by_jacket(g, d):
     """기록 폴더 d에 이름이 확실하게 저장된 사진 중 재킷이 같은 곡의 이름 (없으면 None).
     제목이 알림창 등에 가려도 재킷은 보인다. 사진 253장으로 잰 닮은 정도: 같은 곡 0.997 이상, 다른 곡 0.68 이하"""
@@ -296,12 +302,17 @@ def by_jacket(g, d):
         if not p or p["btn"] == "모드모름" or p["lv"] == "래더" or n.startswith("확인필요_") or p["song"] in seen:
             continue
         try:
-            im = cv2.imdecode(np.fromfile(os.path.join(d, n), np.uint8), cv2.IMREAD_COLOR)
-            if im is None:
-                continue
+            f = os.path.join(d, n)
+            k = f, os.stat(f).st_mtime_ns
+            j = _JACKETS.get(k)
+            if j is None:
+                im = cv2.imdecode(np.fromfile(f, np.uint8), cv2.IMREAD_COLOR)
+                if im is None:
+                    continue
+                j = _JACKETS[k] = _jacket(to_1080(im))
+                time.sleep(0.02)                 # 다음 곡을 치는 중일 수 있어 천천히 (이름은 급하지 않음)
             seen.add(p["song"])
-            time.sleep(0.02)                     # 다음 곡을 치는 중일 수 있어 천천히 (이름은 급하지 않음)
-            if float((a * _jacket(to_1080(im))).mean()) > 0.985:
+            if float((a * j).mean()) > 0.985:
                 return p["song"]
         except Exception:
             continue
@@ -471,6 +482,37 @@ def list_songs(folder):
             out.append((t, 1, e.name, "%s-%s %s:%s · %s" % (t[4:6], t[6:8], t[8:10], t[10:], b)))
     out.sort(key=lambda x: x[:2], reverse=True)
     return [x[2:] for x in out]
+
+
+SORTS = ("new", "name", "button", "easy", "hard")
+
+
+def sort_songs(rows, how):
+    """list_songs의 목록을 고른 순서로: new 최근 친 순서(그대로), name 곡 이름순, button 버튼별, easy·hard 난이도 낮은·높은 순.
+    같은 곡은 새것부터. 이름이나 레벨을 모르는 것은 맨 아래. 정렬에 쓴 것을 글 맨 앞에 보여 줌"""
+    if how not in SORTS[1:]:
+        return rows
+    from .songs import level_of
+    out = []
+    for i, (f, s) in enumerate(rows):
+        w = s.split(" · ", 2)
+        nm, bl = w[-1], w[1] if len(w) > 2 else ""
+        btn, lv = (bl.split(" ") + ["", ""])[:2]
+        no = nm == "이름 모름" or nm.startswith("dmjudge_")
+        key = nm.removeprefix("확인필요_").casefold()
+        cut = nm if len(nm) <= 30 else nm[:29] + "…"       # 이름이 길어도 날짜가 보이게
+        if how == "name":
+            k, t = (no, "" if no else key, "" if no else bl), [cut, bl]
+        elif how == "button":
+            k, t = (not btn, btn, no, "" if no else key, "" if no else lv), [bl, cut]
+        else:
+            n = None if no else level_of(nm, btn, lv)
+            v = 0 if n is None else (100 if lv == "SC" else 0) + n       # 게임처럼 SC는 따로 셈: 보통 1~15 다음에 SC 1~15
+            k, t = (n is None, -v if how == "hard" else v, "" if n is None else key, "" if n is None else btn), [
+                bl if n is None else "%s %d · %s" % (lv, n, btn), cut]
+        out.append((k + (i,), f, " · ".join([x for x in t if x] + [w[0]])))
+    out.sort(key=lambda x: x[0])
+    return [x[1:] for x in out]
 
 
 def raw_span(path):

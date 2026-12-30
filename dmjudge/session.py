@@ -1110,6 +1110,15 @@ class Session:
         if es:
             threading.Thread(target=work).start()
 
+    no_rests = ()                # 노트가 끊긴 동안 기어가 그대로 있었고 결과 화면도 없던 곳들 (캡처가 알려 줌)
+
+    def _restarted(self, r):
+        """다른 판인데 사이에 결과 화면이 없었음 = 치다가 다시 시작한 판: '못 읽은 판'으로 남기지 않는다 (2026-12-30: 하루에 열 개씩 남았음).
+        이번에 켠 뒤로 결과를 읽은 적이 없으면 읽기가 안 되는 것일 수 있어 남긴다"""
+        if getattr(self, "_last_result_t", None) is None:
+            return False
+        return any(r[0][0] < b and sum(h[0] > b + 1500.0 for h in r) <= 1 and r[-1][0] > b - 1500.0 for b in self.no_rests)
+
     def _save_unread(self, last, now, ended=True):
         """아직 저장 안 된 노트(지난 저장 뒤 ~ last)를 파일로. 여러 판이면 한 파일에 (열 때 곡을 고를 수 있음)"""
         import json
@@ -1155,7 +1164,7 @@ class Session:
             when = time.time() - max(0.0, self._pc() - r[-1][0] / 1000.0)        # 파일 이름은 저장한 때가 아니라 판이 끝난 때
             e = {"when": when, "a": r[0][0], "b": r[-1][0], "m": m, "ts": [h[0] for h in r if h[4] >= 1.0] if i else
                  [h[0] for h in hs if h[4] >= 1.0 and h[0] <= r[-1][0]], "rows": rows, "cfg": cfg, "path": None,
-                 "done": not ended or self._play_ms(r) < self.MIN_PLAY_MS}      # done: 파일로 남기지 않음 (결과를 늦게 읽으면 이 내용으로 저장)
+                 "done": not ended or self._play_ms(r) < self.MIN_PLAY_MS or self._restarted(r)}      # done: 파일로 남기지 않음 (결과를 늦게 읽으면 이 내용으로 저장)
             jobs.append((rows, cfg, m, e))
 
         def work():

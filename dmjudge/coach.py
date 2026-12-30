@@ -2889,10 +2889,10 @@ def _find(rep, cfg=None):
                             % (abs(ru["mean"]), "짧음" if fast_ else "김", nm, ru["n"], sh["len"]),
                             ("빠른 패턴이 나오면 박자보다 손가락 움직임에 맡겨 한꺼번에 쓸어 버려요."
                              if fast_ else "패턴 안에서 손가락이 박자를 못 따라가 점점 밀려요."),
-                            (["%s을 소리 박자에 맞춰 하나하나 세면서 치세요. 빠르게 치는 게 아니라 '일정하게' 치는 연습이에요." % nm,
+                            (["%s 소리 박자에 맞춰 하나하나 세면서 치세요. 빠르게 치는 게 아니라 '일정하게' 치는 연습이에요." % josa(nm, "을를"),
                               "속도를 낮춘 곡(배속이 아닌 BPM이 낮은 곡)에서 같은 모양을 일정한 간격으로 치는 연습부터."]
                              if fast_ else
-                             ["%s을 느린 곡에서 끝까지 일정한 간격으로 치는 연습을 하세요." % nm,
+                             ["%s 느린 곡에서 끝까지 일정한 간격으로 치는 연습을 하세요." % josa(nm, "을를"),
                               "손가락 끝에 힘을 빼고 가볍게 치세요."]),
                             "악보 간격과 차이 ±3 ms 안 (지금 %s)" % fmt_gap(ru["mean"]), ["rush", "sdvx_phys"], metric=round(ru["mean"], 1)))
             out[-1]["p"] = _tail(ru["mean"] / max(ru["se"], 1e-9) / IF, ru["n"])
@@ -2912,10 +2912,10 @@ def _find(rep, cfg=None):
             out[-1]["_pred"] = tsel(all_t(sh))
         rate = sh["coll"] / max(1, sh["pairs"])
         if excess(sh["coll"], sh["e_coll"]) and sh["coll"] >= 4 and rate >= 0.03:
-            out.append(_adv("shape_coll_" + tag, 5 + (sh["coll"] - sh["e_coll"]) * 0.7, "%s이 동시치기처럼 뭉개짐" % nm, nm,
+            out.append(_adv("shape_coll_" + tag, 5 + (sh["coll"] - sh["e_coll"]) * 0.7, "%s 동시치기처럼 뭉개짐" % josa(nm, "이가"), nm,
                             "악보 간격의 1/3도 안 되게 붙여 누른 곳 %d번 (넘어가는 곳 %d개 중 %.0f%%, 흔들림만으로 생길 정도는 약 %.0f번)%s."
                             % (sh["coll"], sh["pairs"], rate * 100, sh["e_coll"], (" · 많이 나온 곳: " + most("co")) if most("co") else ""),
-                            "%s을 한 노트씩이 아니라 손을 굴리듯 한 덩어리로 눌러요. 판정은 앞뒤 노트가 반대쪽으로 갈라져요." % nm,
+                            "%s 한 노트씩이 아니라 손을 굴리듯 한 덩어리로 눌러요. 판정은 앞뒤 노트가 반대쪽으로 갈라져요." % josa(nm, "을를"),
                             ["많이 나온 두 레인 사이를 '따-닥'이 아니라 '따, 닥'으로 또렷이 끊어 치는 연습을 하세요.",
                              "같은 모양이 나오는 느린 곡에서 두 노트 사이 간격을 소리로 확인하며 치세요."],
                             "뭉개짐 %d번 이하" % max(0, int(round(sh["e_coll"]))), ["sdvx_phys", "bms_uya"], metric=sh["coll"], spans_=where_of(sh)))

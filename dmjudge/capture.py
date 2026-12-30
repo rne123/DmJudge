@@ -531,17 +531,19 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     rs = {"n": 0, "last": None, "next": 0.0, "prev": None, "jtry": 0, "jwait": False, "cover": None,
           "m100": None, "told": False, "g": 0, "r": 0, "vals": None, "tdue": None, "tn": 0,
           "mid": None, "midp": None, "mids": 0.0, "lad": None, "btn": None,
-          "w0": None, "w": 0.0, "wg": 0.0, "saw": False, "blind": False, "said": False, "box": None}      # w: 곡이 끝난 뒤 결과 화면이 나오는지 지켜본 것 (no_result)
+          "w0": None, "w": 0.0, "wg": 0.0, "saw": False, "blind": False, "said": False, "box": None, "away": 0.0, "hid": False, "end": False}      # w: 곡이 끝난 뒤 결과 화면이 나오는지 지켜본 것 (no_result)
     # mid 등: 결과 화면 가운데 세 숫자: (멈춘 값, 화면, 가린 창) / 바로 앞에 읽은 값 / 마지막으로 보인 시각
 
     # 분석기 창이 결과 화면 숫자 자리를 가리는지 (1080p 기준 칸): 일반 결과 = 왼쪽 JUDGEMENT DETAILS,
     # 미션 결과 = 오른쪽 원 둘레의 MAX 100% · MAX 1~90% · BREAK. 가린 칸은 읽지 않고 '창을 옮겨 주세요'라고 알림 (rhid).
     # 예전에는 읽는 동안 분석기 창을 화면 캡처에서 숨겼는데, 보안 프로그램이 의심할 만한 동작이라 v0.6.7에서 없앰
     # 칸은 result_ocr가 실제로 읽는 숫자 자리 그대로 (가운데 빈 곳을 가린 창 때문에 안 읽지 않게)
-    from .result_ocr import MISSION_BOX, OPEN_BOX, FREE_BOX, X0, X1, Y0, Y1
-    NUM_AREAS = [[(X0, Y0, X1, Y1)]] + [[b_[:4] for b_ in bs] for bs in (MISSION_BOX, OPEN_BOX, FREE_BOX)]
+    from .result_ocr import MISSION_BOX, OPEN_BOX, OPEN2_BOX, FREE_BOX, X0, X1, Y0, Y1
+    NUM_AREAS = [[(X0, Y0, X1, Y1)]] + [[b_[:4] for b_ in bs] for bs in (MISSION_BOX, OPEN_BOX + OPEN2_BOX, FREE_BOX)]
 
     mon0 = int(cfg.get("monitor", 0) or 0) == 0
+    from .wincap import Peek
+    peek = Peek()                            # 게임이 다른 창에 가려졌을 때만 씀
 
     def ask_full():
         """화면 한 장을 찍어 달라고 함. 창 모드면 그때 게임 창이 있던 곳도 적어 둠"""
@@ -659,21 +661,22 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         if now < rs["tdue"]:
             return
         if rs["tn"] % 2 == 0:                     # 새로 찍어 달라고 함
-            grabber.full = None
-            ask_full()
+            grabber.full, peek.im = None, None
+            rs["hid"] = not game_in_front()
+            (peek.ask if rs["hid"] else ask_full)()
             rs["tn"] += 1
             return
-        full = take_full()
+        full = peek.take() if rs["hid"] else take_full()
         if full is None:
             return
         rs["tn"] += 1
         try:
             small = to_1080(full)
-            same = game_in_front() and rs["vals"] in (read_result(small, False), read_open(small, False), read_center(small, False))
+            same = (rs["hid"] or game_in_front()) and rs["vals"] in (read_result(small, False), read_open(small, False), read_center(small, False))
         except Exception:
             same = False
         if same:
-            q.put(("title", full, cover_now()))
+            q.put(("title", full, None if rs["hid"] else cover_now()))
             rs["tdue"] = None
         elif rs["tn"] < 6:                        # 화면이 바뀌는 중이거나 잠깐 다른 창: 두 번 더
             rs["tdue"] = now + 1000.0
@@ -760,7 +763,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         if jwatch.ended and not rs["said"] and now - rs["w0"] > 20000.0:      # 20초를 지켜봐도 결과 화면이 없음: 중간에 나간 판
             rs["said"] = True
             no_result(now)
-        if now - rs["last"] > 120000.0:          # 2분 넘게 결과 화면을 못 찾으면 포기
+        if now - rs["last"] - rs["away"] > 120000.0:          # 2분 넘게 결과 화면을 못 찾으면 포기 (게임 화면을 볼 수 없던 시간은 빼고)
             q.put(("rstat", rs["g"], rs["r"]))
             if use_mid(now):
                 return
@@ -770,20 +773,33 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             rs["n"], rs["jtry"] = 0, 0
             rs["m100"], rs["told"] = None, False
             return
-        full = take_full()
+        full, hid = take_full(), False
         cn, cm, co, cc = cover_areas()
+        pk = peek.take()
+        if pk is not None:                        # 가려진 게임 창에서 받은 그림: 가린 창이 안 찍히므로 모든 칸을 읽을 수 있음
+            full, hid, cn, cm, co, cc = pk, True, False, False, False, False
+        elif (cn or cm or co or cc) and peek.works():
+            full = None                           # 디맥냥이 창이 숫자를 가림: 게임 창만 따로 받아서 봄
+            if now >= rs["next"]:
+                peek.ask()
+                rs["next"] = now + 1000.0
+            return
         if (cn or co) and not rs["told"] and now - rs["last"] > 10000.0:
             rs["told"] = True                     # 10초가 지나도 못 읽음: 창이 왼쪽 숫자 자리에 있다고 알림
             q.put(("rhid", now, "왼쪽"))
         if full is None and now >= rs["next"] and not grabber.full_req:
             if not game_in_front():               # 다른 창을 보는 중 (인터넷 글의 결과 사진을 읽지 않게)
-                rs["next"], rs["prev"] = now + 400.0, None
+                peek.ask()                        # 게임 창의 그림만 따로 받음 (2026-12-30: 알트탭하면 결과를 못 읽던 것)
+                if not peek.works():              # 최소화했거나 이 윈도우에서 안 됨: 돌아올 때까지 기다림
+                    rs["prev"] = None
+                    rs["away"] += 1000.0
+                rs["next"] = now + 1000.0
                 return
             ask_full()
             rs["next"] = now + 400.0
         if full is None:
             return
-        if not game_in_front():                   # 찍는 사이에 다른 창으로 넘어감
+        if not hid and not game_in_front():       # 찍는 사이에 다른 창으로 넘어감
             rs["prev"] = None
             return
         kind = "result"
@@ -820,7 +836,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 log_error("버튼 글자 읽기")
         if mid is not None:
             if mid == rs["midp"]:
-                rs["mid"] = (mid, full, cover_now())
+                rs["mid"] = (mid, full, None if hid else cover_now())
             elif rs["mid"] is not None and rs["mid"][0] != mid:
                 rs["mid"] = None                  # 아직 올라가는 중이던 값: 새 값이 두 번 나올 때까지 모르는 것으로
             rs["midp"], rs["mids"] = mid, now
@@ -859,7 +875,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 vals == rs["prev"] and (ref is None or sum(ref) <= sum(vals))):
             if kind == "lresult":
                 rs["lad"] = (vals["round"], vals["L"])
-            done(kind, vals, full, opened, now, cover_now())
+            done(kind, vals, full, opened, now, None if hid else cover_now())
         else:
             rs["mids"] = now
             rs["prev"] = vals
@@ -920,7 +936,11 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                         if det["n"] >= 40:       # 노트가 이만큼 지나도록 버튼을 확인 못 함: 짐작인 채로 조용히 넘어가지 않고 알림
                             det["n"] = -1
                             q.put(("lanes", None, t))
-                    rs["last"] = time.perf_counter() * 1000.0
+                    now_ = time.perf_counter() * 1000.0
+                    if (rs["n"] > 100 and rs["w0"] is not None and not rs["saw"] and not rs["blind"] and not rs["end"] and jwatch.shape_ok()
+                            and max(rs["wg"], now_ - rs["w"]) <= 1500.0):
+                        q.put(("norest", rs["last"]))      # 노트가 끊긴 동안 기어가 한 번도 안 사라졌고 결과 화면도 없었음 (쉬는 곳이거나 빠르게 다시 시작)
+                    rs["last"], rs["away"], rs["end"] = now_, 0.0, False
                     rs["m100"], rs["told"] = None, False
                     rs["w0"], rs["wg"], rs["saw"], rs["blind"], rs["said"] = None, 0.0, False, False, False
             if tr.vchanges:
@@ -949,6 +969,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             jev = None
         if jev == "end":
             q.put(("songend", t))
+            rs["end"] = True
             new_song()
             if rs["n"] >= 100 and rs["last"] is not None:      # 결과 화면 확인을 바로 시작
                 rs["last"] = min(rs["last"], time.perf_counter() * 1000.0 - 1500.0)

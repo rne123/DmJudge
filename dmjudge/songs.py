@@ -31,6 +31,14 @@ def norm(s):
     return s
 
 
+def _cut_feat(s):
+    """OCR 글자용: 배경 빛줄기가 겹치면 '(feat. 이름)'이 '(feaL이름)'·'eat. 이름)'처럼 읽혀 norm이 못 떼고 곡을 못 찾았다.
+    제목 끝의 그런 꼬리를 뗀다. 뗄 것이 없으면 None (PR #2에서 가져옴)"""
+    t = unicodedata.normalize("NFKC", s or "")
+    c = re.sub(r"(?i)[^\w\s]*\s*(?:fea|\beat\.)[^()]*\)\s*$", "", t)
+    return c if c != t and len(norm(c)) >= 4 else None
+
+
 def load():
     """[{id, name, composer, dlc, p, n(정규화 제목), nc(정규화 작곡가)}]"""
     global _DB
@@ -130,6 +138,7 @@ def match(title, composer=None, button=None, diff=None, top=3):
     """OCR 글자 → [(곡 dict, 점수)] 점수 높은 순.
     작곡가를 읽었으면 제목 점수에 조금 더해 주고(같은 제목 다른 곡 구분), 버튼·난이도 패턴이 없는 곡은 뺀다."""
     q = norm(title)
+    q2 = norm(_cut_feat(title))
     qc = norm(composer) if composer else ""
     res = []
     for s in load():
@@ -137,7 +146,10 @@ def match(title, composer=None, button=None, diff=None, top=3):
             pb = s["p"].get(button)
             if not pb or (diff and diff not in pb):
                 continue
-        res.append((s, _score(q, s["n"])))
+        sc = _score(q, s["n"])
+        if q2 and q2 != q and "feat" in s["name"].lower():       # 꼬리를 떼고 견주는 것은 원래 제목에 feat.이 있는 곡만
+            sc = max(sc, _score(q2, s["n"]))
+        res.append((s, sc))
     res.sort(key=lambda x: -x[1])
     # 괄호를 빼면 같은 제목이 둘 이상일 때(Aria / Aria (feat. DIEIN)): 괄호까지 읽었고 그대로 같은 곡이 하나뿐이면 그 곡.
     # 괄호를 안 읽었으면 못 읽은 것일 수 있으므로 정하지 않음
@@ -195,6 +207,21 @@ def pattern_info(song, button, diff):
         return lv, fl, tags
     except (KeyError, TypeError, ValueError):
         return None
+
+
+_LEVELS = [None, {}]
+
+
+def level_of(name, button, diff):
+    """기록 파일에 적힌 곡 이름의 레벨 숫자. 이름이 똑같을 때만 (비슷한 이름으로 짐작하지 않음). 모르거나 같은 이름의 곡끼리 다르면 None"""
+    db = load()
+    if _LEVELS[0] is not db:
+        m = {}
+        for s in db:
+            m.setdefault(safe_filename(s["name"]).casefold(), []).append(s)
+        _LEVELS[:] = [db, m]
+    got = {i[0] for i in (pattern_info(s, button, diff) for s in _LEVELS[1].get(str(name).casefold(), ())) if i and i[0]}
+    return int(got.pop()) if len(got) == 1 else None
 
 
 def safe_filename(title):

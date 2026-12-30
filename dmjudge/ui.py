@@ -336,11 +336,9 @@ class GraphDraw:
 
     def _draw_flow(self, win, cv):
         win = self._fs(win)
-        """곡 흐름: 세로축 = 인디케이터 범위(±FAST/SLOW 범위 x2.4).
-        위 파랑 색칠 = 범위 안에서 빠르게 친 노트끼리 평균, 아래 빨강 색칠 = 범위 안에서 느리게 친 노트끼리 평균.
-        노란 선 = 색칠을 따라가다 크게 벗어난 노트(범위의 절반 넘게)가 있는 곳에서 그 노트 높이 쪽으로 언덕처럼 솟음
-        (범위 안 40 ms와 범위 밖 43 ms가 비슷하게 보이도록, 범위 경계에서 끊기지 않고 이어짐).
-        범위 밖 노트는 점으로 찍지 않고 노란 선에 반영, 세로축(최대 ±150 ms) 밖으로 간 노트만 끝에 삼각형."""
+        """곡 흐름: 노트 하나가 점 하나. 가로 = 곡 진행, 세로 = 몇 ms 벗어났나 (빠름 위, 느림 아래).
+        범위 안은 작고 흐리게, 범위 밖은 크고 밝게. 세로축(최대 ±150 ms) 밖으로 간 노트만 끝에 삼각형. 점에 마우스를 올리면 시각과 ms.
+        (2026-12-30: 전에는 노란 선이 한 노트에도 몇 초짜리 언덕처럼 솟아, 한 번 튄 것과 내내 흔들린 것을 가를 수 없었음)"""
         cv.delete("all")
         W = cv_w(cv)
         H = int(cv["height"])
@@ -354,66 +352,20 @@ class GraphDraw:
         # 세로축: 멀리 튄 노트까지 그래프 안에 들어오게 넓히되, ±FLOW_MAX_MS를 넘는 건 끝에 삼각형으로만
         # (FAST/SLOW 범위를 좁게 잡아도 축이 같이 좁아져 점이 아래위 끝에 몰리지 않게)
         far = float(np.percentile(np.abs(es), 99.5)) if len(es) else 0.0
-        Rg = max(float(win) * 2.4, min(FLOW_MAX_MS, far * 1.1))
+        Rg = max(float(win) * 1.6, min(FLOW_MAX_MS, far * 1.1))
         Rg = float(np.ceil(Rg / 10.0) * 10.0)
         L, R, T, B = self.GL, W - 8, self._tpad(), H - 16
         def X(t): return L + t / dur * (R - L)
         def Y(v): return T + (Rg + max(-Rg, min(Rg, v))) / (2 * Rg) * (B - T)   # 빠름 위, 느림 아래
         y0 = Y(0)
-        cv.create_rectangle(L, Y(win), R, Y(-win), fill=pal.IN, outline="")   # FAST/SLOW 안쪽
+        cv.flow_img = self._flow_dots(cv, (L, T, R, B), [(X(t), Y(e), e) for t, e in zip(ts, es) if abs(e) <= Rg], win, Y)
+        cv.create_image(L, T, image=cv.flow_img, anchor="nw", tags="flow")
         for v in (-Rg, -win, win, Rg):
             cv.create_line(L, Y(v), R, Y(v), fill=pal.MID if abs(v) == win else pal.GRID,
                            dash=(3, 3) if abs(v) == win else ())
             cv.create_text(L - 4, Y(v), text=signed(v, 0), fill=pal.DIM, font=(FONT, 7), anchor="e")
         cv.create_text(L - 4, y0, text="0", fill=pal.DIM, font=(FONT, 7), anchor="e")
-        nb = int(max(20, min(120, (R - L) // 5)))               # 시간 구간 수
-        edges = np.linspace(0, dur, nb + 1)
-        cen = (edges[:-1] + edges[1:]) / 2.0
-        half = 1.5 * dur / nb                                   # 각 구간 앞뒤로 조금씩 더 봄(부드럽게)
-        def side_mean(mask):
-            tt, ee = ts[mask], es[mask]
-            out = np.full(nb, np.nan)
-            for i, c in enumerate(cen):
-                sel = ee[np.abs(tt - c) <= half]
-                if len(sel):
-                    out[i] = float(sel.mean())
-            return out
-        inr = np.abs(es) <= win
-        slow_in, fast_in = side_mean((es > 0) & inr), side_mean((es < 0) & inr)    # 색칠 = 범위 안 노트끼리 평균
-        for m, col in ((slow_in, pal.SLOW_A), (fast_in, pal.FAST_A)):
-            for i in range(nb):
-                if not np.isnan(m[i]):
-                    cv.create_rectangle(X(edges[i]), min(y0, Y(m[i])), X(edges[i + 1]) + 0.5, max(y0, Y(m[i])),
-                                        fill=col, outline="")
         cv.create_line(L, y0, R, y0, fill=pal.FG)
-        # 선 = 색칠(범위 안 평균)을 따라가다가 튄 노트가 있는 곳에서 그 노트 높이까지 언덕처럼 솟음 (아래쪽도 똑같이)
-        gx = np.linspace(0, dur, int(max(100, R - L)))
-        sig = max(0.6, dur * 0.012)                              # 언덕 폭 (초)
-        def base_on(m):
-            ok = ~np.isnan(m)
-            if not ok.any():
-                return None
-            return np.interp(gx, cen[ok], m[ok])
-        for m, sgn in ((slow_in, 1), (fast_in, -1)):
-            base = base_on(m)
-            if base is None:
-                base = np.zeros_like(gx)
-            line = base.copy()
-            # 범위 밖만 솟으면 40 ms(100%)와 43 ms(90%)가 그래프에서 완전히 달라 보임 →
-            # 범위의 절반을 넘은 노트부터 서서히 솟게(범위의 90%쯤이면 그 노트 높이까지 다 솟음)
-            th0 = 0.5 * float(win)
-            for t, e in zip(ts, es):
-                if sgn * e <= th0:
-                    continue
-                wgt = min(1.0, (abs(e) - th0) / (0.4 * float(win)))
-                g = np.exp(-((gx - t) / sig) ** 2) * wgt
-                hill = base + (e - base) * g
-                line = np.maximum(line, hill) if sgn > 0 else np.minimum(line, hill)
-            pts_ = []
-            for x_, v in zip(gx, line):
-                pts_ += [X(x_), Y(v)]
-            cv.create_line(*pts_, fill=pal.OKC, width=2, smooth=True)
-        # 범위 밖 노트는 점으로 하나하나 찍지 않고 노란 선(언덕)에 반영됨. 세로축 밖으로 간 것만 끝에 작은 삼각형
         out_s = int((es > win).sum())
         out_f = int((es < -win).sum())
         for t, e in zip(ts, es):
@@ -423,17 +375,55 @@ class GraphDraw:
             x = X(t)
             y = B if e > 0 else T
             d = -5 if e > 0 else 5
-            cv.create_polygon(x - 3, y + d, x + 3, y + d, x, y, fill=col, outline="")
+            cv.create_polygon(x - 4, y + d, x + 4, y + d, x, y, fill=col, outline="")
         cv.create_text(L + 4, T + 7, text="빠름", fill=pal.EARLY, font=(FONT, 8, "bold"), anchor="w")
         cv.create_text(L + 4, B - 7, text="느림", fill=pal.LATE, font=(FONT, 8, "bold"), anchor="w")
         for i in range(0, int(dur) + 1, 30 if dur > 90 else 15):
             cv.create_text(X(i), H - 8, text="%d:%02d" % (i // 60, i % 60), fill=pal.DIM, font=(FONT, 7))
+        xy = np.array([(X(t), Y(e)) for t, e in zip(ts, es)])
+        cv.bind("<Motion>", lambda ev: self._flow_tip(cv, ev, xy, ts, es))
+        cv.bind("<Leave>", lambda ev: cv.delete("tip"))
         sl, fa = es[es > 0], es[es < 0]
         def avg(a): return signed(a.mean()) if len(a) else "-"
         def far(a, f): return signed(f(a), 0) if len(a) else "-"
         return "%s · 빠름 %s (튄 노트 포함 %s, 최대 %s) · 느림 %s (포함 %s, 최대 %s) · 범위 밖 빠름 %d / 느림 %d" % (
             self._song_label(dur), avg(fa[fa >= -win]), avg(fa), far(fa, np.min),
             avg(sl[sl <= win]), avg(sl), far(sl, np.max), out_f, out_s)
+
+    def _flow_dots(self, cv, box, pts, win, Y):
+        """점들을 그림 한 장으로 (캔버스에 수천 개를 따로 올리면 창이 무거워지고 점이 거칠게 보임)"""
+        import cv2
+        import numpy as np
+        L, T, R, B = box
+        rgb = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
+        im = np.empty((max(1, int(B - T) + 1), max(1, int(R - L) + 1), 3), np.uint8)
+        im[:] = rgb(pal.FIELD)
+        im[max(0, int(round(Y(-win) - T))):int(round(Y(win) - T)) + 1] = rgb(pal.IN)
+        for out in (False, True):                # 벗어난 점이 위에 오게
+            cols = [rgb(c if out else look._mix(pal.FIELD, c, .62)) for c in (pal.EARLY, pal.LATE)]
+            r = int((2.8 if out else 1.1) * 16)
+            lo, hi = r // 16 + 1, im.shape[0] - r // 16 - 2          # 끝에 걸린 점이 반쪽으로 잘리지 않게
+            for x, y, e in pts:
+                if (abs(e) > win) == out:
+                    cv2.circle(im, (int((x - L) * 16), int(min(max(y - T, lo), hi) * 16)), r, cols[int(e > 0)], -1, cv2.LINE_AA, 4)
+        return tk.PhotoImage(master=cv, data=b"P6 %d %d 255 " % (im.shape[1], im.shape[0]) + im.tobytes(), format="PPM")
+
+    def _flow_tip(self, cv, ev, xy, ts, es):
+        """마우스 가까이에 있는 점의 시각과 ms"""
+        cv.delete("tip")
+        if not cv.find_withtag("flow"):          # 이 칸에 지금은 다른 그래프가 있음
+            return
+        d = ((xy - (ev.x, ev.y)) ** 2).sum(axis=1)
+        i = int(d.argmin())
+        if d[i] > 100:
+            return
+        x, y = xy[i]
+        cv.create_oval(x - 5, y - 5, x + 5, y + 5, outline=pal.FG, tags="tip")
+        right = x > cv_w(cv) - 130
+        n = cv.create_text(x + (-10 if right else 10), max(y - 12, 9), anchor="e" if right else "w", fill=pal.FG, font=(FONT, 9, "bold"),
+                           text="%d:%02d  %s ms" % (int(ts[i]) // 60, int(ts[i]) % 60, signed(es[i])), tags="tip")
+        a, b, c, d = cv.bbox(n)
+        cv.tag_raise(n, cv.create_rectangle(a - 4, b - 2, c + 4, d + 2, fill=pal.CARD, outline=pal.LINE, tags="tip"))
 
     def _draw_density(self, cv, dur=None):
         """밀도: 초당 지나간 노트 수(막대)와 평균·최고"""
@@ -3243,18 +3233,33 @@ class App(GraphDraw):
 
     SONG_BOX = "친 곡 목록"
 
+    SORT_ROW = "[순서 바꾸기]"
+    SORT_NAMES = ("최근 친 순서", "곡 이름순", "버튼별", "난이도 낮은 순", "난이도 높은 순")      # record.SORTS와 같은 차례
+
     def _song_box(self, parent, then):
         """그동안 친 곡 목록: 펼쳐서 누르면 바로 그 곡을 읽어 then(파일 이름, 설정, 곡들)"""
         from . import record
         ttk.Style().configure("Song.TCombobox", postoffset=(0, 0, 130, 0))     # 펼친 목록은 칸보다 넓게 (긴 곡 이름)
         cb = ttk.Combobox(parent, state="readonly", width=26, height=18, font=(FONT, 9), style="Song.TCombobox")
         cb.set(self.SONG_BOX)
-        files = []
+        files, state = [], {"sort": False, "shown": False}     # sort 다음에 펼칠 때 순서를 고름, shown 지금 펼친 것이 순서
+
+        def again():
+            if cb.winfo_ismapped():
+                cb.tk.call("ttk::combobox::Post", cb)
 
         def fill():                                        # 펼칠 때마다 새로 (방금 친 곡도 나오게)
             rows = record.list_songs(record.record_dir(self.cfg))
-            files[:] = [f for f, _ in rows]
-            cb.configure(values=[t for _, t in rows] or ["저장한 곡이 없어요"])
+            how = (self.cfg.get("ui") or {}).get("song_sort", "new")
+            how = how if how in record.SORTS else "new"
+            state["shown"], state["sort"] = state["sort"], False      # 고르지 않고 닫으면 다음에는 다시 곡 목록
+            if state["shown"]:                             # 맨 윗줄을 눌렀음: 이번에는 순서를 고름
+                files[:] = []
+                cb.configure(values=[("✓ " if k == how else "    ") + t for k, t in zip(record.SORTS, self.SORT_NAMES)])
+            else:
+                rows = record.sort_songs(rows, how)
+                files[:] = [None] + [f for f, _ in rows]
+                cb.configure(values=[self.SORT_ROW] + [t for _, t in rows] if rows else ["저장한 곡이 없어요"])
             pop = cb.tk.call("ttk::combobox::PopdownWindow", cb)
             cb.tk.call("%s.f.l" % pop, "configure", "-justify", "left")
 
@@ -3262,7 +3267,13 @@ class App(GraphDraw):
             i = cb.current()
             cb.set(self.SONG_BOX)
             cb.selection_clear()
-            if 0 <= i < len(files):
+            if state["shown"] and 0 <= i < len(record.SORTS):
+                self.cfg.setdefault("ui", {})["song_sort"] = record.SORTS[i]
+                cb.after(30, again)                        # 고른 순서로 목록을 다시 펼침
+            elif i == 0 and len(files) > 1:
+                state["sort"] = True
+                cb.after(30, again)
+            elif 0 < i < len(files):
                 self._read_record(os.path.join(record.record_dir(self.cfg), files[i]), then)
         cb.configure(postcommand=fill)
         cb.bind("<<ComboboxSelected>>", pick)
@@ -3641,12 +3652,12 @@ class App(GraphDraw):
         H = self._t_graph.winfo_height()
         if H > 200:                      # 창 높이에 맞춰 그래프 키우기 (같이 보기면 둘이 나눠 가짐)
             room = H - 90 - (self.vbar.winfo_height() + 6 if v is not None else 0)
-            if g == GRAPH_NAMES[G_FLOW_PAT]:   # 패턴 분류가 다 보이게 먼저 자리를 주고, 남은 곳을 곡 흐름과 밀도가 6:4로
+            if g == GRAPH_NAMES[G_FLOW_PAT]:   # 점이 뭉치지 않게 곡 흐름에 자리를 주고(밀도와 7:3), 나머지를 패턴 분류가
                 n = len(self._pattern_rows() or ())
-                self._pat_room = min(26 + n * self.BAND_ROW_BIG, max(26 + n * self.BAND_ROW_H, room - 190)) if n else 34
+                self._pat_room = min(26 + n * self.BAND_ROW_BIG, max(26 + n * self.BAND_ROW_H, room - 300)) if n else 34
                 rest = room - self._pat_room
-                self._cv_base_h = max(110, min(220, rest * 6 // 10))
-                self._cv_den_h = max(80, min(130, rest * 4 // 10))
+                self._cv_base_h = max(110, min(300, rest * 7 // 10))
+                self._cv_den_h = max(80, min(130, rest * 3 // 10))
             else:
                 self._pat_room = None
                 self._cv_base_h = max(120, min(300, room // 2 if two else int(room * 0.45)))

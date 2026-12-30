@@ -273,7 +273,7 @@ Choose one in the graph menu. The table below it shows the count, average, sprea
 
 - <b>Error distribution</b>: how many notes at how many ms. It widens when a song has notes below 50%.
 - <b>FAST/SLOW statistics</b>: how many notes got 100%, 90% … 1% and BREAK
-- <b>Song flow</b>: how far your timing jumped during the song. Bigger errors stand higher.
+- <b>Song flow</b>: each note is one dot. Where the dots spread out, your timing was unsteady. Big bright dots are notes outside the range. Hover over a dot to see its time and ms.
 - <b>Density</b>: notes per second
 - <b>Patterns</b>: where each pattern appears in the song. Yellow dashed boxes mark where you lost the most points.
 - <b>Song flow + patterns + density</b>: all three together, to see which pattern threw you off
@@ -300,7 +300,7 @@ Statistics, graphs and the mistake review are calculated <b>only after the song<
 
 <img src="images/en/record_tab.png" width="640" alt="Review and records page">
 
-- <b>[Save CSV]</b> saves what you have played so far, and <b>[Load record]</b> opens it again with its graphs, recommended timing and mistake review.
+- <b>[Save CSV]</b> saves what you have played so far, and <b>[Load record]</b> opens it again with its graphs, recommended timing and mistake review. In <b>[Played songs]</b>, the top line <b>[Change order]</b> sorts by song name, button mode or difficulty.
 - With <b>[Save automatically]</b> on (the default), each song's result screenshot and record go into the `기록` (records) folder, named by <b>song and accuracy</b>. 99.68% becomes `Garakuta_4B_SC_9968_20261229`. Hard judgement is `9968HJ` and Max is `9968MJ`.
 - The song title is read with the text recognition built into Windows. If it isn't certain, the file name starts with `확인필요_` (needs checking). Nothing is sent online. Song list: [V-ARCHIVE](https://v-archive.net) OPEN API.
 - Songs you restart (F5) or quit are not saved. If you finish a song but the result can't be read, it is kept without a title.

@@ -806,6 +806,8 @@ def main():
                     ses.log("rstat", *m[1:])
                 elif m[0] == "nores":              # 중간에 나갔거나 재시작한 판 (결과 화면이 없었음)
                     ses.on_no_result(*m[1:3])
+                elif m[0] == "norest":             # 노트가 끊긴 동안 결과 화면이 없었음
+                    ses.no_rests = (ses.no_rests + (m[1],))[-200:]
                 elif m[0] == "rfail":              # 곡을 쳤는데 2분 동안 결과 화면을 못 읽음
                     ses.log("rfail", m[2])
                     t_ = ("방금 곡은 결과 화면을 못 읽었어요 (중간에 나갔다면 괜찮아요). 디맥냥이 창이 결과 숫자를 "
@@ -1041,6 +1043,25 @@ def _run_logged():
         raise
 
 
+def no_console():
+    """검은 창(cmd)이 딸린 채 켜졌으면 창 없는 pythonw로 다시 켜고 True. 그 창을 닫으면 디맥냥이까지 꺼지던 것 (2026-12-30).
+    오류를 보며 켤 때(run_dev.bat)만 --console을 붙인다"""
+    if "--console" in sys.argv or os.path.basename(sys.executable).lower() != "python.exe":
+        return False
+    try:
+        import ctypes
+        import subprocess
+        pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+        if not ctypes.windll.kernel32.GetConsoleWindow() or not os.path.exists(pyw):
+            return False
+        me = os.path.abspath(__file__)
+        subprocess.Popen([pyw, me] + sys.argv[1:], cwd=os.path.dirname(me), close_fds=True)
+        return True
+    except Exception:
+        return False                                     # 안 되면 지금 창 그대로 켬
+
+
 if __name__ == "__main__":
     mp.freeze_support()
-    _run_logged()
+    if not no_console():
+        _run_logged()

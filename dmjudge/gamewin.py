@@ -126,6 +126,21 @@ def game_box():
     return g["rect"] if g and not g["min"] and not g["full"] and window_ok(g) else None
 
 
+def game_handle():
+    """게임 창 (최소화했거나 없으면 None)"""
+    global _u
+    if _u is None:
+        _u = _api()
+    h = _u.GetTopWindow(None)
+    for _ in range(3000):
+        if not h:
+            return None
+        if _u.IsWindowVisible(h) and is_game(_u, h):
+            return None if _u.IsIconic(h) else h
+        h = _u.GetWindow(h, 2)
+    return None
+
+
 def game_info(front=True):
     """튜토리얼용: 게임 창 상태 (창 제목과 위치만 봄). 못 찾으면 None.
     {front: 앞에 보임, min: 최소화, rect: 게임 화면이 차지하는 곳(주 모니터 기준), full: 주 모니터를 꽉 채움, main: 주 모니터에 있음}"""
