@@ -1,10 +1,30 @@
 {
- "version": "0.9.10",
+ "version": "0.9.11",
  "notes": [
-  "이전 버전을 쓰고 있으면 창 한가운데에 현재 버전과 최신 버전을 보여 줘요.",
-  "[업데이트하기]를 누르면 바로 받아요. 치는 중에는 뜨지 않아요."
+  "노트 색이 사이드·트리거와 비슷한 스킨에서 없는 노트를 읽던 것을 줄였어요",
+  "알트탭한 뒤 다음 판 앞부분의 노트를 놓치던 것을 고쳤어요",
+  "선곡·결과 화면이나 다른 창을 볼 때 더 가벼워요",
+  "예상 점수를 게임과 똑같이 계산해요",
+  "결과 화면을 못 읽으면 까닭을 알려 드려요"
  ],
  "log": [
+  {
+   "v": "0.9.11",
+   "ko": [
+    "노트 색이 사이드·트리거와 비슷한 스킨에서 없는 노트를 읽던 것을 줄였어요",
+    "알트탭한 뒤 다음 판 앞부분의 노트를 놓치던 것을 고쳤어요",
+    "선곡·결과 화면이나 다른 창을 볼 때 더 가벼워요",
+    "예상 점수를 게임과 똑같이 계산해요",
+    "결과 화면을 못 읽으면 까닭을 알려 드려요"
+   ],
+   "en": [
+    "Fewer false notes with skins whose note colors resemble side/trigger notes",
+    "Fixed missed notes at the start of the next song after Alt+Tab",
+    "Lighter on song select, on results and while using other windows",
+    "Estimated score now matches the game's own calculation",
+    "Tells you why a result screen couldn't be read"
+   ]
+  },
   {
    "v": "0.9.10",
    "ko": [
@@ -106,38 +126,38 @@
    ]
   }
  ],
- "bytes": 3676087,
+ "bytes": 3685836,
  "files": {
   "COACH.md": "52a8a48add08258c2e14789918c68727f828339e1baef237dbaf65b60ed76a1f",
   "INSTALL.bat": "a1196986c5a6a39bfdd47aefc798172f759f0ffcd3cfc1c1bcd8b75c5f240b6a",
   "LICENSE": "1dc4079bd1829793a637fd0c2defd96cc651f8318813fabc8dbf32d63c9c0600",
-  "MANUAL.txt": "35965c4502780016d2460a1eb1aba17af6972b279d1fcda0f23920ecaf9b7ec8",
-  "README.en.md": "aec6b874aef8360fdc06018753193a1cb65b66c5e7ff6cff583d72740a273c7d",
-  "README.ja.md": "db8274204f8ad9a67aebb0e0c4ea71bbbd276da59ef32c93215e0b0aaf86ccf2",
-  "README.md": "deb6f449a4b9bbd5cd9ceeae2d412f33f652bb428afc19557ab8609bac8a99c4",
-  "README.zh-CN.md": "1d48d0f784f46b0e3dcaa9ddc540dcb584a12ad88012b5b7035b4052bf29eb3f",
-  "README.zh-TW.md": "9e92a2343fc77fe84de91dd65b70910427547f0a1d8041d10fa2873f0e4919ca",
+  "MANUAL.txt": "199d513badbe5cc9ce5d4c740a66ae2adc1b57c93346dbd951224ae4907f980c",
+  "README.en.md": "19927b7a5b2107531f6d8524ae204d1e68c836de5e2497ef37fc7afea32612cf",
+  "README.ja.md": "1f74f1d49517575b1f2c286bd2ec7ccc84af11afa83737ce3ff38b76b0bd618d",
+  "README.md": "0d8dbc4c21575a50ff56647934332ead36ea549486ade8b7618c19cf43e41954",
+  "README.zh-CN.md": "eb68e21abd23a7a8d9a28f544713edbbc4cf663058e6a77c07e672f8e3121e63",
+  "README.zh-TW.md": "7b83745fc2905bf687ad088b1440ba8622460c6df15cf1202f3c760e8674bb8d",
   "START.bat": "ac03ee6295be138bcc65df5da64e41265a0de796557d943b25daa8ab67cdefc7",
   "dmjudge/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "dmjudge/analysis.py": "d3645b5f384444d8051ccadaf96d1725508befa7c73f05b26ccb64935b9d177d",
+  "dmjudge/analysis.py": "7b75aa784926821ea44afbdee8b55977ad8eb10ac1ae9bbf9140f097d4b73d96",
   "dmjudge/autocenter.py": "d4fcae850ce16489023398b0b502be5d15a6a7961c62fc4d2ee494418eca2b81",
   "dmjudge/autoset.py": "44818cc2b35b77b5836b36ad8d56a746485157392f25bad7410d182dc4ec0247",
   "dmjudge/calibrate.py": "6b1b1e3bb6d51ee3de14f9c659e0bdd7ec8c366bcb4047809f72dbf526cf559a",
-  "dmjudge/capture.py": "dacf6e7dac753a6b94fa6a303031f72c7f6e8c53ad42312c6c9ca6ff836b456e",
+  "dmjudge/capture.py": "46542d8cc8f96922cd95a4d151f6ed5b50710821eb60598f78b257ade99566b2",
   "dmjudge/coach.py": "db0d64da0983a95c90ae4ed685e3b88b93e5ee607fb5f8ce4a3a925ced838d49",
   "dmjudge/coach_habit.py": "52ccfb5703e28228f38002c681dbb6b579218735270bf6ccfed1b3011941886d",
   "dmjudge/coach_lang.py": "751b05ca824186131d60def2d624ab3f74ff8d6a71813709fbc790265143976e",
   "dmjudge/coach_text.py": "7c0c11fc030c48e20d12bfe8d88b4a6773e4101687ff875220e43baedd084be9",
-  "dmjudge/config.py": "38f4d2370132bf0071213fc9dbc57890a4783c1ab60b3f83b394e14c539910cd",
+  "dmjudge/config.py": "94717f59aa9ef6cc4cd33ecd71f649f12a7165ae9f213c03dd613506159a129d",
   "dmjudge/edition.py": "08c30e8e82b308522909fb0bfc29d02bf9d9fc2444a7cb5e225e10206329e699",
   "dmjudge/fade.py": "825dfab29f5fa2c20d48719b05763e8ca2403fc09abf7c0a04cc033c8c465745",
   "dmjudge/feedback.py": "6ea18d9d6610ea06a257908fe3163030424956ae5dc3e376a7e340bbd820e3e2",
-  "dmjudge/gamewin.py": "3c63466e83236a232434716f7801b22132c4bcec73fda5e027c01297a7f2e1e3",
+  "dmjudge/gamewin.py": "b6d3c88dbede6f1594c0d08eee0b4800c0df72dab90627cf170e672daf1163a6",
   "dmjudge/ind_render.py": "45bef8a5d3ba721dcdfd69d73a7f93740a1064f6929444428ef09ef453b78e62",
   "dmjudge/ind_state.py": "b823e246f502cd16fb0cb7b755ffb5b686c45a77c8d95c84761f66e84c4852b7",
   "dmjudge/indicator.py": "dfbdc6917ca03ec816ce817230e17f6fa29f1461857768b8d69dd54fe4676f83",
   "dmjudge/keys_win.py": "3fe0cef5d3fed7e5ece134baea639d2cb816fa4dd97f98b0795c2a9ce290b49f",
-  "dmjudge/lang.json": "ee8033c2598036f5f51211386639efa023ef5d303954256c4d7e3c64f40ff582",
+  "dmjudge/lang.json": "b68dab2a3dc05fca85712c4b712da48d97651914e8e9ed6ebe6ec7c0ebbe046f",
   "dmjudge/lang.py": "c7825a6e40959666bbb22c6490b280aa80188b363b0cafb06ca627b85d186672",
   "dmjudge/lang_coach_en.json": "2400f485c7e1061d6db450c290fd561183551bcae37a03c74117c66f63d6c1ce",
   "dmjudge/lang_coach_ja.json": "4c7ea2f6dd660ddaddb70350a060b5bf5eb28f0e605207c9ac0ad33d230803e0",
@@ -150,16 +170,16 @@
   "dmjudge/record.py": "555844af316f85b45afa09a6fb83e2e2144dc0f856eda4e81f27b68ed2eee446",
   "dmjudge/replay.py": "0cc796a6d57c65114c1f5e34f00d5ac4d3a8d5d21384b852378f1cebb1464bdc",
   "dmjudge/result_ocr.py": "d810b67d5805164b8330a7d619d782bccbc3254161d0e6d187175bf4ac3b309a",
-  "dmjudge/session.py": "6a755c02481b38d681edb848b6dc079b02e5571f2eeee7cad8f4ff67ab59ae8b",
+  "dmjudge/session.py": "18aa69515694d47cf7a79f7e4aeb909e73db406e49e7e56cb2537bc40a231374",
   "dmjudge/songdb.json": "6e39229f0453f7e1daf16585e3914ed199afafb1a26f5517c3c6852ee9302992",
   "dmjudge/songs.py": "b8a555eb8208b5b998475f1ff994155ec2eb3dbfe4e79820c591207f87cd6556",
-  "dmjudge/tracker.py": "2ff56620c4a140d57f427b435cb51fd80bc0b81b4c61306d978e86d22ff783d5",
+  "dmjudge/tracker.py": "59cd5045f745cb9455178fc1c5a06344dd2305548e70a27ab97881bca7630366",
   "dmjudge/tutorial.py": "5f2455c101f6f5e13b55b09a85527c9cc2504414030731d27e14d22ff9ad7bc4",
-  "dmjudge/ui.py": "82f2ce1bf4c2fc54ed5a5eabeb6a0f778ed9186bf7cddef5b48286223028d973",
-  "dmjudge/update.py": "25fabf0ec013da7ed99273d9f4b4f5a4de67550ebd1cfd86ef6bce43d3910eb8",
+  "dmjudge/ui.py": "7d0b93dfbfeec63fe4cd1067cf2cc27e1363e07e71c5ed06b7d2ee4424be1351",
+  "dmjudge/update.py": "19bd6faa1dd1f65612baa8438081f049f5c5f052e7def7951601823276083b48",
   "dmjudge/wincap.py": "e242788ba9c10e10c133acde5a87a13acc245040c418beb8f3ae001201c6bde9",
   "install.ps1": "fe712ca881d92fbfe5e77bf4cc07e7943a4c9db1017d635c34809631b944fdb0",
-  "main.py": "55d0690262406ab1e2c571ebaf09ef0d075beac6c4b2beee3ad21967b26b05e6",
+  "main.py": "19ad6285d557fbfb1e2ea6bf54ef103c14840fe64018f7adc5c260f5ec9a39d4",
   "requirements.txt": "f2813a1d9487512cd986123bea9998b15caf41725754df1916eb6c552eba3182",
   "run_dev.bat": "bbb5ce4f290a76f09b9344418950af061a44698df99a7e8c8e105d0817f7afaf"
  }

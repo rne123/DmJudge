@@ -232,7 +232,7 @@ class Matcher:
 # ------------------------------------------------------------ 점수 (게임 판정 단계)
 # 100% 범위 바깥으로 100% 범위의 0.4배(노멀 16.67ms = 1/60초)마다 한 단계씩 90% → 80% … 10% → 1%, 그 밖은 BREAK.
 GRADE_PCT = (100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 1)      # 레벨 0~10, 레벨 11 = BREAK
-GRADE_PTS = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.0, 0.0)   # 1%는 10점 미만이라 0점으로 셈
+GRADE_PTS = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.01, 0.0)   # 1%는 배점의 1%, BREAK만 0점 (게임 결과 화면 85장과 모두 같음)
 MAX_SCORE = 1000000
 BREAK_LV = len(GRADE_PCT)
 
@@ -247,7 +247,7 @@ def grade_levels(j, win: float) -> np.ndarray:
 
 
 def judge_score(j, win: float, n_break: int = 0):
-    """만점 1,000,000점을 노트 수로 나눠 노트 하나의 점수, 판정 %만큼 받음 (1%·BREAK = 0점).
+    """만점 1,000,000점을 노트 수로 나눠 노트 하나의 점수, 판정 %만큼 받음 (BREAK = 0점). 소수점은 다 더한 뒤 버림.
     반환 dict(score 점수, rate 퍼센트, counts 레벨별 개수, n 노트 수) 또는 노트가 없으면 None"""
     lv = grade_levels(j, win)
     counts = np.bincount(lv, minlength=BREAK_LV + 1)
@@ -255,8 +255,13 @@ def judge_score(j, win: float, n_break: int = 0):
     n = int(counts.sum())
     if n == 0:
         return None
-    rate = float((counts * np.array(GRADE_PTS)).sum()) / n
-    return {"score": int(round(MAX_SCORE * rate)), "rate": 100.0 * rate, "counts": counts.tolist(), "n": n}
+    c = counts.tolist()
+    return {"score": _score(c, n), "rate": sum(k * p for k, p in zip(c, GRADE_PCT)) / n, "counts": c, "n": n}
+
+
+def _score(c, n):
+    """개수 → 게임 점수. 소수로 계산하면 드물게 1점 틀려서 정수로만"""
+    return MAX_SCORE // 100 * sum(int(k) * p for k, p in zip(c, GRADE_PCT)) // n
 
 
 def score_from_counts(counts):
@@ -265,8 +270,8 @@ def score_from_counts(counts):
     if len(c) < BREAK_LV + 1 or c.sum() <= 0:
         return None
     n = int(c.sum())
-    rate = float((c * np.array(GRADE_PTS)).sum()) / n
-    return {"score": int(round(MAX_SCORE * rate)), "rate": 100.0 * rate, "counts": [int(x) for x in c], "n": n}
+    c = [int(x) for x in c]
+    return {"score": _score(c, n), "rate": sum(k * p for k, p in zip(c, GRADE_PCT)) / n, "counts": c, "n": n}
 
 
 def judge_probs(e, game, wins):
@@ -387,7 +392,7 @@ LADDER_Q = np.linspace(0.0, 1.0, 11)      # 래더: 짝 못 지은 노트 중 �
 
 def _score_ll(e, ex, win, ks, sigma, phi):
     """점수만 아는 곡(래더)의 영점 K별 로그 우도.
-    잃은 점수 D = (1 - 점수/1,000,000) x 노트 수 = 노트마다 (100% - 판정%)의 합 (1%·BREAK는 1).
+    잃은 점수 D = (1 - 점수/1,000,000) x 노트 수 = 노트마다 (100% - 판정%)의 합 (BREAK는 1).
     분석기 오차 + K로 노트마다 판정 단계를 정해 잃은 점수의 기댓값·분산을 구한다(단계 경계 근처는 측정 흔들림만큼 나눔).
     BREAK 개수 b는 게임이 안 알려 준다. 짝 못 지은 노트(N - 본 노트) 중 진짜 BREAK 비율 q도 모르므로 (정말 놓쳤거나, 쳤는데 분석기가 못 봤거나)
     q = 0~1 열한 가지마다 따로 구해 돌려주고, 부르는 쪽이 모든 래더 곡에 같은 q를 쓰며 고르게 평균낸다. b ~ 포아송(lam*N + q*(N - 본 노트)).

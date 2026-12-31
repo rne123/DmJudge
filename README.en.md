@@ -196,7 +196,7 @@ If you change your note skin or gear position, do the "play one song" step again
 - <b>[Recommended judgement time]</b>: shown for <b>[This song alone]</b> and for <b>[Collected this time]</b> (everything since <b>[Reset]</b>), with the accuracy you could expect.
 - <b>[Measure by eye]</b> / <b>[Measure by ear]</b>: choose under <b>[How to measure]</b>. When measuring by ear, the recommendation is for the note output time.
 - <b>[Ear timing lock]</b>: when you change the judgement timing, the note output time moves by the same amount, so the rhythm you set by ear stays the same. Change both numbers in the game too.
-- Estimated accuracy uses the game's own scoring: 1,000,000 points ÷ number of notes, times the judgement %. 1% and BREAK give 0 points.
+- Estimated accuracy uses the game's own scoring: 1,000,000 points ÷ number of notes, times the judgement %. BREAK gives 0 points, and decimals are dropped at the end.
 
 </details>
 
@@ -379,7 +379,7 @@ The status line, button modes and notices at the top are always visible. Switch 
 <br>
 
 - It uses only two things: <b>screen capture</b>, the same way recording programs do, and <b>key input</b>, meaning which key was pressed and when.
-- It goes online only <b>during setup</b> (Python and components), <b>to check for and download new versions</b>, <b>to check and update the song list</b> (<b>[Update song list]</b>), and <b>when you send a message</b> in <b>[Feedback]</b>. It only downloads files from this GitHub repository and V-ARCHIVE. Your records and settings are not sent. Feedback sends only what you typed and the DmJudge version (through Google Forms), the latest part of `error_log.txt` only if you turn on <b>[Include the error log]</b> (it includes the number of notes and key presses per lane for songs that weren't read properly), plus an image if you add one (to a Google Drive folder only the developer can see) (`dmjudge/feedback.py`).
+- It goes online only <b>during setup</b> (Python and components), <b>to check for and download new versions</b>, <b>to check and update the song list</b> (<b>[Update song list]</b>), and <b>when you send a message</b> in <b>[Feedback]</b>. It only downloads files from this GitHub repository and V-ARCHIVE. Your records and settings are not sent. Feedback sends only what you typed and the DmJudge version (through Google Forms), the latest part of `error_log.txt` only if you turn on <b>[Include the error log]</b> (it contains error details, the size of the game window and, for songs that weren't read properly, the number of notes and key presses per lane), plus an image if you add one (to a Google Drive folder only the developer can see) (`dmjudge/feedback.py`).
 - It checks for new versions at startup and every 5 minutes, never while you play. You can turn this off with <b>[Tell me about new versions]</b> (`dmjudge/update.py`).
 - Windows hands all key input to the program for a moment. Input is dropped right away if the game is not in front (`dmjudge/keys_win.py`), and keys that are not game keys are dropped too (`on_key` in `dmjudge/session.py`). Chat and passwords are not recorded. F5 and Esc are remembered briefly only to notice a restart.
 - To know whether the game is in front, it only checks that the window <b>title</b> is exactly `DJMAX RESPECT V`. It never opens or touches the game process.

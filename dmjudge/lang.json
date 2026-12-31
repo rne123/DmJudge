@@ -3449,12 +3449,6 @@
 "画面捕获中断，正在重新连接… (第 %s 次)",
 "畫面擷取中斷，正在重新連線… (第 %s 次)"
 ],
-"\n\nGitHub Issues에 이 내용을 올려 주세요.": [
-"\n\nPlease post this on GitHub Issues.",
-"\n\nGitHub Issuesにこの内容を投稿してください。",
-"\n\n请将此内容提交到 GitHub Issues。",
-"\n\n請將此內容提交到 GitHub Issues。"
-],
 "게임 화면 크기나 위치가 바뀌어서 영역도 맞춰 옮겼어요.": [
 "The game's screen size or position changed, so the area was moved to match.",
 "ゲーム画面のサイズか位置が変わったので、エリアも合わせて移しました。",
@@ -3472,12 +3466,6 @@
 "エラー: %s",
 "错误: %s",
 "錯誤: %s"
-],
-"오류가 나서 error_log.txt에 남겼어요: %r": [
-"An error occurred and was written to error_log.txt: %s",
-"エラーが出たのでerror_log.txtに残しました: %s",
-"发生错误，已写入 error_log.txt: %s",
-"發生錯誤，已寫入 error_log.txt: %s"
 ],
 "캡처 다시 연결 실패: %r": [
 "Couldn't reconnect the capture: %s",
@@ -3508,12 +3496,6 @@
 "正常",
 "正常",
 "正常"
-],
-"측정 중 오류가 나서 error_log.txt에 남기고 계속해요: %r": [
-"An error occurred while measuring. It was written to error_log.txt and measuring continues: %s",
-"測定中にエラーが出たのでerror_log.txtに残して続けます: %s",
-"测量时发生错误，已写入 error_log.txt 并继续: %s",
-"測量時發生錯誤，已寫入 error_log.txt 並繼續: %s"
 ],
 "표시 오류: %r": [
 "Display error: %s",
@@ -3634,12 +3616,6 @@
 "右",
 "右侧",
 "右側"
-],
-"방금 곡은 결과 화면을 못 읽었어요 (중간에 나갔다면 괜찮아요). 디맥냥이 창이 결과 숫자를 가렸거나, 창 모드인데 게임 창이 1176×664보다 작거나 화면 밖으로 나가면 못 읽어요.": [
-"The result screen wasn't read for that song (fine if you quit midway). It can't be read if the DmJudge window covers the result numbers, or in windowed mode if the game window is smaller than 1176×664 or partly off the screen.",
-"今の曲はリザルト画面を読めませんでした (途中で抜けたなら問題ありません)。DmJudgeのウィンドウが数字を隠しているとき、またはウィンドウモードでゲーム画面が1176×664より小さいか画面の外にはみ出しているときは読めません。",
-"刚才的歌曲未能读取结算画面 (如果中途退出则没关系)。DmJudge 窗口挡住结算数字时，或窗口模式下游戏窗口小于 1176×664 或超出屏幕时，无法读取。",
-"剛才的歌曲未能讀取結算畫面 (如果中途退出則沒關係)。DmJudge 視窗擋住結算數字時，或視窗模式下遊戲視窗小於 1176×664 或超出螢幕時，無法讀取。"
 ],
 "아직 몇 버튼인지 확인하지 못했어요 (지금은 %s로 보는 중). 계속 이러면 [영역 보정]을 다시 해 주세요.": [
 "The button count isn't confirmed yet (currently treated as %s). If this continues, run [Calibrate area] again.",
@@ -7385,17 +7361,17 @@
 "没能下载新版本。请稍后再试，如果还是不行，请从[前往 GitHub]下载。",
 "無法下載新版本。請稍後再試，如果還是不行，請從[前往 GitHub]下載。"
 ],
-"위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 노트를 못 읽은 판이 있으면 줄마다 노트 수와 누른 횟수도 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요.": [
-"Only your message, the picture you added and the DmJudge version are sent. The error log is sent only if you turn it on. It then also has, for any song whose notes weren't read properly, the number of notes and key presses per lane. Play records, settings and which keys you pressed are never sent.",
-"送るのは、書いた文章、追加した画像、DmJudgeのバージョンだけです。エラー記録はオンにしたときだけ送ります。ノーツを読めなかった回があれば、レーンごとのノーツ数と押した回数も入っています。プレイ記録、設定、押したキーは送りません。",
-"只会发送你写的内容、添加的图片和 DmJudge 版本。错误记录只在打开时发送。如果有未能正常读取音符的一局，其中还会包含每条轨道的音符数和按键次数。不会发送游玩记录、设置和具体按了哪些键。",
-"只會傳送你寫的內容、加入的圖片和 DmJudge 版本。錯誤記錄只在開啟時傳送。如果有未能正常讀取音符的一局，其中還會包含每條軌道的音符數和按鍵次數。不會傳送遊玩記錄、設定和具體按了哪些鍵。"
+"위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 오류 내용과 못 읽은 판의 줄별 노트 수·누른 횟수, 게임 창 크기가 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요.": [
+"Only your message, the picture you added and the DmJudge version are sent. The error log is sent only if you turn it on. It contains error details, the size of the game window and, for songs that weren't read properly, the number of notes and key presses per lane. Play records, settings and which keys you pressed are never sent.",
+"送るのは、書いた文章、追加した画像、DmJudgeのバージョンだけです。エラー記録はオンにしたときだけ送ります。エラーの内容、ゲームウィンドウの大きさ、読み取れなかった回のレーンごとのノーツ数と押した回数が入っています。プレイ記録、設定、押したキーは送りません。",
+"只会发送你写的内容、添加的图片和 DmJudge 版本。错误记录只在打开时发送。其中包含错误内容、游戏窗口大小，以及未能正常读取的一局中每条轨道的音符数和按键次数。不会发送游玩记录、设置和具体按了哪些键。",
+"只會傳送你寫的內容、加入的圖片和 DmJudge 版本。錯誤記錄只在開啟時傳送。其中包含錯誤內容、遊戲視窗大小，以及未能正常讀取的一局中每條軌道的音符數和按鍵次數。不會傳送遊玩記錄、設定和具體按了哪些鍵。"
 ],
-"위에 쓴 글과 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 노트를 못 읽은 판이 있으면 줄마다 노트 수와 누른 횟수도 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요.": [
-"Only your message and the DmJudge version are sent. The error log is sent only if you turn it on. It then also has, for any song whose notes weren't read properly, the number of notes and key presses per lane. Play records, settings and which keys you pressed are never sent.",
-"送るのは、書いた文章とDmJudgeのバージョンだけです。エラー記録はオンにしたときだけ送ります。ノーツを読めなかった回があれば、レーンごとのノーツ数と押した回数も入っています。プレイ記録、設定、押したキーは送りません。",
-"只会发送你写的内容和 DmJudge 版本。错误记录只在打开时发送。如果有未能正常读取音符的一局，其中还会包含每条轨道的音符数和按键次数。不会发送游玩记录、设置和具体按了哪些键。",
-"只會傳送你寫的內容和 DmJudge 版本。錯誤記錄只在開啟時傳送。如果有未能正常讀取音符的一局，其中還會包含每條軌道的音符數和按鍵次數。不會傳送遊玩記錄、設定和具體按了哪些鍵。"
+"위에 쓴 글과 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 오류 내용과 못 읽은 판의 줄별 노트 수·누른 횟수, 게임 창 크기가 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요.": [
+"Only your message and the DmJudge version are sent. The error log is sent only if you turn it on. It contains error details, the size of the game window and, for songs that weren't read properly, the number of notes and key presses per lane. Play records, settings and which keys you pressed are never sent.",
+"送るのは、書いた文章とDmJudgeのバージョンだけです。エラー記録はオンにしたときだけ送ります。エラーの内容、ゲームウィンドウの大きさ、読み取れなかった回のレーンごとのノーツ数と押した回数が入っています。プレイ記録、設定、押したキーは送りません。",
+"只会发送你写的内容和 DmJudge 版本。错误记录只在打开时发送。其中包含错误内容、游戏窗口大小，以及未能正常读取的一局中每条轨道的音符数和按键次数。不会发送游玩记录、设置和具体按了哪些键。",
+"只會傳送你寫的內容和 DmJudge 版本。錯誤記錄只在開啟時傳送。其中包含錯誤內容、遊戲視窗大小，以及未能正常讀取的一局中每條軌道的音符數和按鍵次數。不會傳送遊玩記錄、設定和具體按了哪些鍵。"
 ],
 "같은 일이 계속되면 [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 보내 주세요.": [
 "If this keeps happening, turn on 'Include the error log' in [Feedback] and send it to us.",
@@ -7498,5 +7474,53 @@
 "あとで",
 "稍后",
 "稍後"
+],
+"오류가 났어요. [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요. (%s)": [
+"Something went wrong. Please tell us in [Feedback] with \"Include the error log\" on. (%s)",
+"エラーが発生しました。[ご意見]で「エラー記録も一緒に送る」をオンにしてお知らせください。 (%s)",
+"发生错误。请在[意见反馈]中打开“同时发送错误记录”并告诉我们。 (%s)",
+"發生錯誤。請在[意見回饋]中開啟「同時傳送錯誤記錄」並告訴我們。 (%s)"
+],
+"오류가 났지만 측정은 계속해요. [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요. (%s)": [
+"Something went wrong, but measuring continues. Please tell us in [Feedback] with \"Include the error log\" on. (%s)",
+"エラーが発生しましたが、測定は続けます。[ご意見]で「エラー記録も一緒に送る」をオンにしてお知らせください。 (%s)",
+"发生错误，但测量会继续。请在[意见反馈]中打开“同时发送错误记录”并告诉我们。 (%s)",
+"發生錯誤，但測量會繼續。請在[意見回饋]中開啟「同時傳送錯誤記錄」並告訴我們。 (%s)"
+],
+"\n\n다시 켜지면 [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요. 안 켜지면 이 창을 찍어 GitHub Issues에 올려 주세요.": [
+"\n\nIf it starts again: Please tell us in [Feedback] with \"Include the error log\" on. If it doesn't, please post a screenshot of this window on GitHub Issues.",
+"\n\nもう一度起動できたら、[ご意見]で「エラー記録も一緒に送る」をオンにしてお知らせください。起動できない場合は、この画面のスクリーンショットをGitHub Issuesに投稿してください。",
+"\n\n如果能重新启动，请在[意见反馈]中打开“同时发送错误记录”并告诉我们。如果无法启动，请将此窗口截图发到 GitHub Issues。",
+"\n\n如果能重新啟動，請在[意見回饋]中開啟「同時傳送錯誤記錄」並告訴我們。如果無法啟動，請將此視窗截圖發到 GitHub Issues。"
+],
+"방금 곡은 결과 화면을 못 읽었어요. 중간에 나갔다면 괜찮아요. 끝까지 쳤다면 [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요.": [
+"Couldn't read the result screen for that song. If you quit partway, that's fine. If you finished it: Please tell us in [Feedback] with \"Include the error log\" on.",
+"今の曲はリザルト画面を読み取れませんでした。途中でやめた場合は問題ありません。最後までプレイした場合は、[ご意見]で「エラー記録も一緒に送る」をオンにしてお知らせください。",
+"未能读取刚才曲目的结算画面。如果是中途退出，则没有问题。如果打完了，请在[意见反馈]中打开“同时发送错误记录”并告诉我们。",
+"無法讀取剛才曲目的結算畫面。如果是中途退出，則沒有問題。如果打完了，請在[意見回饋]中開啟「同時傳送錯誤記錄」並告訴我們。"
+],
+"방금 곡은 디맥냥이 창이 결과 숫자를 가려서 못 읽었어요. 디맥냥이 창을 옆으로 옮겨 주세요.": [
+"Couldn't read that song's result because the DmJudge window was covering the numbers. Please move the DmJudge window aside.",
+"DmJudgeのウィンドウがリザルトの数字を隠していたため、今の曲は読み取れませんでした。DmJudgeのウィンドウを横にずらしてください。",
+"DmJudge 窗口挡住了结算数字，未能读取刚才的曲目。请把 DmJudge 窗口移到旁边。",
+"DmJudge 視窗擋住了結算數字，無法讀取剛才的曲目。請把 DmJudge 視窗移到旁邊。"
+],
+"방금 곡은 게임이 주 모니터가 아닌 곳에 있어서 결과 화면을 못 읽었어요. 게임을 주 모니터로 옮겨 주세요.": [
+"Couldn't read that song's result because the game isn't on your main monitor. Please move the game to the main monitor.",
+"ゲームがメインモニターにないため、今の曲のリザルト画面を読み取れませんでした。ゲームをメインモニターに移してください。",
+"游戏不在主显示器上，未能读取刚才曲目的结算画面。请把游戏移到主显示器。",
+"遊戲不在主螢幕上，無法讀取剛才曲目的結算畫面。請把遊戲移到主螢幕。"
+],
+"방금 곡은 게임 창이 작아서 결과 화면을 못 읽었어요 (지금 %d×%d). %d×%d 이상으로 키워 주세요.": [
+"Couldn't read that song's result because the game window is too small (now %s×%s). Please make it at least %s×%s.",
+"ゲームウィンドウが小さいため、今の曲のリザルト画面を読み取れませんでした (現在 %s×%s)。%s×%s以上に広げてください。",
+"游戏窗口太小，未能读取刚才曲目的结算画面（当前 %s×%s）。请放大到 %s×%s 以上。",
+"遊戲視窗太小，無法讀取剛才曲目的結算畫面（目前 %s×%s）。請放大到 %s×%s 以上。"
+],
+"방금 곡은 게임 창이 화면 밖으로 나가 있어서 결과 화면을 못 읽었어요. 창을 화면 안으로 옮겨 주세요.": [
+"Couldn't read that song's result because the game window extends off the screen. Please move it fully onto the screen.",
+"ゲームウィンドウが画面の外にはみ出しているため、今の曲のリザルト画面を読み取れませんでした。ウィンドウを画面内に移してください。",
+"游戏窗口超出了屏幕，未能读取刚才曲目的结算画面。请把窗口移到屏幕内。",
+"遊戲視窗超出了螢幕，無法讀取剛才曲目的結算畫面。請把視窗移到螢幕內。"
 ]
 }

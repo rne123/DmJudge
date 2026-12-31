@@ -14,6 +14,9 @@ import math
 import time
 
 
+ACQ = {"wait": 0, "t": 0.0}      # 새 화면을 기다리는 시간(ms, 0 = 안 기다림) / 마지막으로 답을 받은 시각(초)
+
+
 def fix_dxcam():
     """dxcam의 메모리 이중 반납 고치기 (0.0.5 ~ 0.3.0 모두 있음).
     기어 영역 ↔ 전체 화면으로 크기를 바꿀 때마다 texture.Release()로 직접 반납한 뒤, 파이썬이 손잡이를 버리며 한 번 더 반납한다
@@ -30,7 +33,8 @@ def fix_dxcam():
         call = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p)(k, "AcquireNextFrame")
 
         def acquire(self, ms, info, res):
-            hr = call(self, ms, info, res)
+            hr = call(self, ACQ["wait"] or ms, info, res)
+            ACQ["t"] = time.perf_counter()
             if hr < 0:
                 timeout = hr & 0xFFFFFFFF == 0x887A0027
                 raise comtypes.COMError(hr, "" if timeout else ctypes.FormatError(hr), (None,) * 5)
@@ -191,6 +195,7 @@ class Grabber:
         self.on_stage = None       # 결과 화면용 전체 캡처에 들어갈 때 본체에 알림 (캡처 프로세스가 죽으면 어디서 죽었는지 남기려고)
         self.present_fn = None     # 방금 받은 프레임이 화면에 나온 시각(초). 없으면 재지 않음
         self.lags = []             # 화면에 나온 뒤 우리가 찍은 시각까지 (ms) — 재기만 하고 판정에는 쓰지 않음
+        self.wait = False          # True = grab_fn이 새 화면이 나올 때까지 기다림 (ACQ)
         self.th = threading.Thread(target=self._loop, daemon=True)
 
     def start(self):
@@ -243,10 +248,13 @@ class Grabber:
                 return
             if f is None:
                 prev_empty = t0
-                time.sleep(0.0002)
+                if not self.wait or time.perf_counter() - t0 < 0.0002:      # 기다리지 않고 바로 돌아옴 (화면을 못 받는 중)
+                    time.sleep(0.0002)
                 continue
             # 프레임은 prev_empty ~ t0 사이 어딘가에 나왔다 → 가운데로 추정 (간격이 넓으면 t0)
-            if prev_empty is not None and t0 - prev_empty < 0.003:
+            if self.wait:
+                tf = ACQ["t"]                   # 기다리다가 화면이 나온 순간 깨어남
+            elif prev_empty is not None and t0 - prev_empty < 0.003:
                 tf = (prev_empty + t0) / 2.0
             else:
                 tf = t0
@@ -470,7 +478,7 @@ def open_cam(monitor=0):
 def _run(q, stop_evt, cfg, cmd_q=None):
     import cv2
     cv2.setNumThreads(1)       # 그림이 작아 나눠 해도 빨라지지 않고, 스레드를 깨우고 기다리는 데 CPU만 더 씀
-    fix_dxcam()
+    can_wait = "acquire" in fix_dxcam()
     from queue import Empty
     from .config import log_error
     from .tracker import FastSlowText, JudgeLineWatch, LaneFinder
@@ -523,6 +531,10 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     if int(cfg.get("monitor", 0) or 0) == 0 and sys.platform == "win32":
         grabber.full_fb = gdi_grab_screen
     grabber.on_stage = lambda st: q.put(("cstage", st, time.perf_counter() * 1000.0))
+    # 새 화면이 나왔는지 1초에 1500번 물어보는 대신, 나올 때까지 윈도우 안에서 기다림 (2026-12-31: 묻는 횟수 1/7, 시각 흔들림 0.19→0.01ms).
+    # 10ms마다는 돌아와서 전체 화면 부탁이나 끄라는 말이 왔는지 봄
+    if can_wait:
+        ACQ["wait"], grabber.wait = 10, True
     grabber.start()
     seq, skipped = 0, 0
     # 곡 끝 → 결과 화면 숫자 읽기: 노트(확실한 도달)가 100개 넘게 나온 뒤 1.5초 넘게 끊기면 0.4초마다 전체 화면 확인
@@ -776,7 +788,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 return
             drop_pics(True)
             no_result(now)
-            q.put(("rfail", now, rs["n"]))      # 본체가 '결과 화면을 못 읽었어요' 안내 (v0.6.2)
+            q.put(("rfail", now, rs["n"], rs["g"], rs["r"], rs["told"]))      # 본체가 '결과 화면을 못 읽었어요' 안내 (v0.6.2)
             rs["n"], rs["jtry"] = 0, 0
             rs["m100"], rs["told"] = None, False
             return
@@ -887,6 +899,10 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             rs["mids"] = now
             rs["prev"] = vals
 
+    REST_MS = 30.0               # 플레이 화면이 아닐 때 노트를 살피는 간격
+    wake_t = look_t = -1e9       # 이때까지는 모두 봄 / 마지막으로 살핀 시각
+    hid = [False, -1e9]          # 게임 창이 안 보임 / 마지막으로 확인한 시각
+    by_front = mon0 and bool(cfg.get("focus_only", True))      # 게임 창이 아닐 때의 키도 받도록 설정했으면 창을 안 따짐
     hb_sent = [0.0]
     while not stop_evt.is_set():
         check_result()
@@ -911,9 +927,19 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         t = tf * 1000.0 + bias
         got = False
         gate = jwatch.ended          # 곡이 끝나 판정선이 없는 동안: 화면에 잡히는 것은 노트로 치지 않음 (결과 화면 전환 그림 등)
+        # 게임 창이 꺼졌거나 다른 창에 가렸으면 쉼 (바탕화면의 글자를 노트로 읽지도 않음).
+        # 플레이 화면이 아닌 것이 확실하면 30ms마다 한 장만 살핌. 무엇이 내려오면(모르는 기어 스킨일 수 있음) 바로 모두 봄 (2026-12-31)
+        if by_front and not 0.0 <= t - hid[1] < 250.0:
+            was, hid[0], hid[1] = hid[0], not game_in_front(), t
+            if was and not hid[0]:               # 게임으로 돌아옴: 나가기 전에 보던 노트는 이미 없음
+                trackers = {k_: make_tracker(geom, cfg, k_) for k_ in trackers}
+                wake_t = t + 500.0
+        rest = hid[0] or (t > wake_t and 0.0 <= t - look_t < REST_MS and jwatch.away(t))
+        if not rest:
+            look_t = t
         n_gated = 0                  # 그동안 버린 확실한 도달 수 (꾸준히 나오면 곡이 다시 시작된 것으로 봄)
         # 정하기 전에는 12ms마다, 정한 뒤에는 0.1초마다 (틀렸으면 바로잡게)
-        g_ = finder.feed(frame, t, 12.0 if det["sent"] is None or finder.count < finder.NEED else 100.0)
+        g_ = None if rest else finder.feed(frame, t, 12.0 if det["sent"] is None or finder.count < finder.NEED else 100.0)
         if g_ is not None and (auto or g_ == cur_n[0] or finder.firm):
             det["ok"] = True                 # 이번 곡에서 버튼을 알아냄 (곡 시작을 확인하는 동안에도)
             if g_ != cur_n[0]:
@@ -924,7 +950,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 and (det["new"] or rs["n"] < 100 or finder.count >= 15)):
             det["sent"], det["new"] = cur_n[0], False
             q.put(("lanes", cur_n[0], t))
-        for lanes, tr in trackers.items():
+        for lanes, tr in (() if rest else trackers.items()):
             evs = tr.update(frame, t)
             if gate:
                 n_gated = max(n_gated, sum(1 for e_ in evs if e_[2] >= 1))
@@ -964,12 +990,14 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                     q.put(("jump", tw))
                 s2.jumps = []
             pr = tr.predictions(t)
+            if pr or evs or getattr(tr, "last_blobs", None):      # 노트처럼 생긴 것이 움직임 (제자리 그림은 이미 빠져 있음)
+                wake_t = t + 500.0
             if (pr or evs) and not gate:
                 # (게임 FAST/SLOW 글자가 떠 있어도 예상은 안 틀어짐: 글자를 그려 넣은 화면과 비교해 99%가 0.1ms 안)
                 q.put(("pred", lanes, [(x[0], x[1], x[2], bool(x[3]), bool(x[4]) if len(x) > 4 else False) for x in pr]))
         try:
             tr0_ = trackers.get(cur_n[0]) or next(iter(trackers.values()))
-            covered = jwatch.cover_from(getattr(tr0_, "last_blobs", ()), t)
+            covered = not rest and jwatch.cover_from(getattr(tr0_, "last_blobs", ()), t)
             jev = jwatch.feed(frame, t, got, covered, n_gated)
         except Exception:
             log_error("판정선 보기")
@@ -993,7 +1021,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             if rs["mid"] is None:
                 rs["btn"] = None
             rs["jtry"], rs["jwait"] = 0, False
-        for kind, te in fstext.feed(frame, t):
+        for kind, te in (() if rest else fstext.feed(frame, t)):
             q.put(("fstext", kind, te))
         if not gate:
             fstext.seek(frame, t)

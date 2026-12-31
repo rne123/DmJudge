@@ -132,10 +132,10 @@ def main():
     from tkinter import messagebox
 
     from dmjudge import config as C
-    from dmjudge.config import log_error
+    from dmjudge.config import log_error, log_note
     from dmjudge.session import Session, RESULTS_MSGS
     from dmjudge.ui import App
-    from dmjudge.gamewin import game_in_front
+    from dmjudge.gamewin import game_in_front, front_kind, game_info, why_unread
     from dmjudge.keys_win import key_process_main
     from dmjudge.capture import capture_process_main, grab_fullscreen, fs_key
 
@@ -433,7 +433,7 @@ def main():
         import traceback
         if log_error("창", "".join(traceback.format_exception(et, ev, tb))):
             try:
-                app.set_status(msg="오류가 나서 error_log.txt에 남겼어요: %r" % (ev,))
+                app.set_status(msg="오류가 났어요. [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요. (%s)" % et.__name__)
             except Exception:
                 pass
     root.report_callback_exception = tk_error
@@ -501,6 +501,7 @@ def main():
         if now - key_at[0] < key_at[1]:
             return
         ses.log("keydead", p.exitcode)
+        log_note("키 입력 꺼짐", "끝난 번호 %s" % p.exitcode)
         for mt in ses.matchers.values():       # 꺼진 동안 뗀 키를 '계속 누르는 중'으로 보지 않게
             mt._held.clear()
         key_at[0], key_at[1] = now, min(30.0, key_at[1] * 2)
@@ -576,6 +577,7 @@ def main():
         try:
             ctrl.restart_capture()
         except Exception as e:
+            log_error("캡처 다시 연결")
             app.set_status(msg="캡처 다시 연결 실패: %r" % (e,))
 
     def poll():
@@ -624,7 +626,7 @@ def main():
             if log_error("측정"):
                 try:
                     ses.log("error", repr(e)[:300])
-                    app.set_status(msg="측정 중 오류가 나서 error_log.txt에 남기고 계속해요: %r" % (e,))
+                    app.set_status(msg="오류가 났지만 측정은 계속해요. [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요. (%s)" % type(e).__name__)
                 except Exception:
                     pass
         finally:
@@ -650,6 +652,7 @@ def main():
                     app.set_status(keys="정상" if m[1] else "게임 창 밖 (키 무시 중)")
                 elif m[0] == "error":
                     app.set_status(keys="오류", msg=m[1])
+                    log_error("키 입력", str(m[1]))
                     try:
                         ses.log("error", str(m[1])[:1500].replace("\n", " | "))
                     except Exception:
@@ -797,6 +800,7 @@ def main():
                     cap_hb[:] = [time.perf_counter(), False]
                 elif m[0] == "caphang":            # 캡처 장치가 멈춤 → 캡처를 다시 시작
                     ses.log("caphang", m[1], m[2])
+                    log_note("캡처 멈춤", "%s %s" % (m[1], m[2]))
                     cap_hb[0] = time.perf_counter()
                     app.set_status(alert=True, msg="화면 캡처가 멈춰서 다시 시작했어요.")
                     root.after(300, ctrl.restart_capture)
@@ -812,8 +816,13 @@ def main():
                     ses.no_rests = (ses.no_rests + (m[1],))[-200:]
                 elif m[0] == "rfail":              # 곡을 쳤는데 2분 동안 결과 화면을 못 읽음
                     ses.log("rfail", m[2])
-                    t_ = ("방금 곡은 결과 화면을 못 읽었어요 (중간에 나갔다면 괜찮아요). 디맥냥이 창이 결과 숫자를 "
-                          "가렸거나, 창 모드인데 게임 창이 1176×664보다 작거나 화면 밖으로 나가면 못 읽어요.")
+                    g_ = game_info(front=False)
+                    log_note("결과 화면 못 읽음", "노트 %d · 찍은 화면 %d장 · 읽은 화면 %d장 · 디맥냥이 창이 가림 %s · 게임 창 %s" % (
+                        m[2], m[3], m[4], "예" if m[5] else "아니오",
+                        "없음" if g_ is None else "최소화" if g_["min"] else "%d×%d %s / 화면 %d×%d" % (
+                            tuple(g_["size"]) + ("전체" if g_["full"] else "창" if g_["main"] else "다른 모니터",) + tuple(g_["screen"]))))
+                    t_ = why_unread(g_, m[5], cfg.get("monitor", 0)) or (
+                        "방금 곡은 결과 화면을 못 읽었어요. 중간에 나갔다면 괜찮아요. 끝까지 쳤다면 [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요.")
                     app.set_status(alert=True, msg=t_)
                     app.fail("result", t_)
                 elif m[0] == "lanes":              # 자동 판별: 곡 초반에 레인 수가 정해짐
@@ -842,6 +851,7 @@ def main():
                     sk = m[5] if len(m) > 5 else 0
                     app.set_status(fps=fps, speed=m[2], proc=m[4] if len(m) > 4 else 0.0,
                                    skip=(sk / (fps * 0.5)) if fps > 0 else 0.0)
+                    ses.on_front(front_kind(), time.perf_counter() * 1000.0)
                     nk = ses.no_keys()
                     if nk:
                         app.set_status(alert=True, msg=nk)
@@ -850,6 +860,7 @@ def main():
                         app.fail("cap")
                     ses.log("cap", round(fps, 1), round(m[4] if len(m) > 4 else 0.0, 2), sk, *m[6:8])
                 elif m[0] == "error":
+                    log_error("화면 캡처", str(m[1]))        # 화면에만 떠서 받은 기록에는 없던 것
                     app.set_status(alert=True, msg=m[1][:300])
                     if m[1].startswith("캡처 오류") or m[1].startswith("화면 캡처 장치"):
                         cap_retry_later(m[1])
@@ -863,7 +874,7 @@ def main():
                         app.set_status(msg="")
         except Exception as e:                   # 이 소식 하나만 버리고, 아래의 측정·저장은 계속
             if log_error("소식 처리"):
-                app.set_status(msg="측정 중 오류가 나서 error_log.txt에 남기고 계속해요: %r" % (e,))
+                app.set_status(msg="오류가 났지만 측정은 계속해요. [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요. (%s)" % type(e).__name__)
         try:
             if ses._garr and ses.check_reopen(time.perf_counter() * 1000.0):
                 cmd_q.put(("reopen", ses._reopen_t))
@@ -908,6 +919,7 @@ def main():
         if pc is not None and cap_hb[0] and nowc - cap_hb[0] > (25.0 if cap_hb[1] else 8.0) and pc.is_alive():
             cap_hb[0] = nowc
             ses.log("caphang", "proc", 8)
+            log_note("캡처 멈춤", "프로세스 응답 없음")
             app.set_status(msg="화면 캡처가 멈춰서 다시 시작했어요.")
             root.after(10, ctrl.restart_capture)
         # 캡처 프로세스가 오류 메시지도 없이 아예 꺼짐 (2026-12-15 진단용 화면 저장 중 Nihilism 끝에서 실제로 일어남:
@@ -915,6 +927,7 @@ def main():
         elif pc is not None and cap_hb[0] and nowc - cap_hb[0] > 2.0 and not pc.is_alive() and cap_retry["at"] is None:
             cap_hb[0] = nowc
             st_age = round(nowc - cap_stage[1], 2) if cap_stage[1] else None
+            log_error("캡처 꺼짐", "끝난 번호 %s · 단계 %s\n%s" % (pc.exitcode, cap_stage[0], C.crash_tail()))
             ses.log("capdead", pc.exitcode, cap_stage[0], st_age)      # 어느 단계에서 죽었는지 (full/gdi, 몇 초 전)
             app.set_status(msg="화면 캡처가 꺼져서 다시 시작했어요 (코드 %s)." % (pc.exitcode,))
             now_ = time.time()
@@ -1021,11 +1034,11 @@ def _run_logged():
         import traceback
         txt = traceback.format_exc()
         try:
-            from dmjudge.config import app_dir, hide_home
+            from dmjudge.config import app_dir, hide_home, _stamp
             txt = hide_home(txt)
             path = os.path.join(app_dir(), "error_log.txt")
             with open(path, "a", encoding="utf-8") as f:        # 앞서 남긴 오류를 지우지 않게 덧붙임
-                f.write("[%s] 종료\n%s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), txt))
+                f.write("%s\n%s\n" % (_stamp("종료"), txt))
         except Exception:
             path = None
         try:
@@ -1039,7 +1052,7 @@ def _run_logged():
             ctypes.windll.user32.MessageBoxW(
                 None, tr("오류로 종료됐어요.\n\n") + txt[-1500:] +
                 (tr("\n\n자세한 내용: 디맥냥이 폴더의 error_log.txt") if path else "") +
-                tr("\n\nGitHub Issues에 이 내용을 올려 주세요."), tr("DmJudge 오류"), 0x10)
+                tr("\n\n다시 켜지면 [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요. 안 켜지면 이 창을 찍어 GitHub Issues에 올려 주세요."), tr("DmJudge 오류"), 0x10)
         except Exception:
             pass
         raise

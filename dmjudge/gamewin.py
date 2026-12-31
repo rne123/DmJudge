@@ -81,6 +81,24 @@ def game_in_front():
         return True
 
 
+def front_kind():
+    """지금 키보드를 받는 창: "game" / "mine" 디맥냥이 / "other". 모르면 "game" (game_in_front는 옆 모니터의 게임도 True라 따로 봄)"""
+    global _u
+    try:
+        if _u is None:
+            _u = _api()
+        h = _u.GetForegroundWindow()
+        if not h:
+            return "other"
+        if is_game(_u, h):
+            return "game"
+        pid = wt.DWORD(0)
+        _u.GetWindowThreadProcessId(h, ctypes.byref(pid))
+        return "mine" if pid.value in (os.getpid(), os.getppid()) else "other"
+    except Exception:
+        return "game"
+
+
 def mine_over_game():
     """분석기 창이 게임 창보다 앞에 있으면 True. 뒤에 있으면 위치가 겹쳐도 결과 화면을 가리지 않음
     (2026-12-25: '항상 위에'를 끈 창이 게임 뒤에 있는데도 가린 것으로 보고 결과를 안 읽던 문제). 모르면 True"""
@@ -118,6 +136,19 @@ def window_ok(g):
     r = g["rect"]
     return bool(r and g["main"] and g["size"][0] >= WIN_MIN[0] and g["size"][1] >= WIN_MIN[1]
                 and r[0] >= 0 and r[1] >= 0 and r[2] <= g["screen"][0] and r[3] <= g["screen"][1])
+
+
+def why_unread(g, hid, monitor=0):
+    """결과 화면을 못 읽은 까닭 중 지금 확인되는 것 하나 (안내 글). 모르면 None. g = game_info(), hid = 디맥냥이 창이 숫자를 가렸음"""
+    if hid:
+        return "방금 곡은 디맥냥이 창이 결과 숫자를 가려서 못 읽었어요. 디맥냥이 창을 옆으로 옮겨 주세요."
+    if not g or g["min"] or g["full"] or monitor or window_ok(g):
+        return None
+    if not g["main"]:
+        return "방금 곡은 게임이 주 모니터가 아닌 곳에 있어서 결과 화면을 못 읽었어요. 게임을 주 모니터로 옮겨 주세요."
+    if g["size"][0] < WIN_MIN[0] or g["size"][1] < WIN_MIN[1]:
+        return "방금 곡은 게임 창이 작아서 결과 화면을 못 읽었어요 (지금 %d×%d). %d×%d 이상으로 키워 주세요." % (tuple(g["size"]) + WIN_MIN)
+    return "방금 곡은 게임 창이 화면 밖으로 나가 있어서 결과 화면을 못 읽었어요. 창을 화면 안으로 옮겨 주세요."
 
 
 def game_box():

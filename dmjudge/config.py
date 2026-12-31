@@ -145,6 +145,16 @@ def hide_home(txt):
     return txt
 
 
+def _stamp(where):
+    """오류 기록의 첫 줄: 언제 · 어느 버전에서 · 무엇이 (버전이 없으면 이미 고친 오류인지 알 수 없음)"""
+    try:
+        from .feedback import version
+        v = version()
+    except Exception:
+        v = "v?"
+    return "[%s] %s · %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), where, v)
+
+
 def log_error(where, tb=None):
     """오류를 error_log.txt에 남긴다. 같은 오류는 한 번만(횟수는 셈), 종류도 30개까지만 → 매 ms 나는 오류로 파일이 커지지 않게"""
     import traceback
@@ -155,25 +165,38 @@ def log_error(where, tb=None):
         return False
     try:
         with open(os.path.join(app_dir(), "error_log.txt"), "a", encoding="utf-8") as f:
-            f.write("[%s] %s\n%s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), where, txt))
+            f.write("%s\n%s\n" % (_stamp(where), txt))
     except Exception:
         pass
     return True
 
 
-_NOTES = [0]
+_NOTES = {}
 
 
 def log_note(where, txt):
-    """오류는 아니지만 까닭을 찾는 데 필요한 것(노트·키를 못 읽은 판의 개수)을 error_log.txt에. 켤 때마다 20번까지"""
-    _NOTES[0] += 1
-    if _NOTES[0] > 20:
+    """오류는 아니지만 까닭을 찾는 데 필요한 것(노트·키를 못 읽은 판의 개수)을 error_log.txt에. 켤 때마다 종류별로 20번까지"""
+    _NOTES[where] = _NOTES.get(where, 0) + 1
+    if _NOTES[where] > 20:
         return
     try:
         with open(os.path.join(app_dir(), "error_log.txt"), "a", encoding="utf-8") as f:
-            f.write("[%s] %s\n%s\n\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), where, txt))
+            f.write("%s\n%s\n\n" % (_stamp(where), txt))
     except Exception:
         pass
+
+
+def crash_tail():
+    """방금 죽은 캡처가 capture_crash.log에 남긴 줄들 (어느 코드에서 죽었는지). 오래된 것이면 "" """
+    p = os.path.join(app_dir(), "capture_crash.log")
+    try:
+        if time.time() - os.path.getmtime(p) > 60.0:
+            return ""
+        with open(p, "rb") as f:
+            t = f.read()[-200000:].decode("utf-8", "ignore").replace("\r\n", "\n")
+        return t[max(0, t.rfind("Windows fatal exception")):][:1200].strip()
+    except OSError:
+        return ""
 
 
 LOCKED = set()               # 사본으로 켠 파일: 옛 내용으로 원래 파일을 덮어쓰지 않게 이번에는 저장하지 않음
@@ -189,7 +212,7 @@ def load_json(p, ok=lambda d: True):
     with _FILE_LOCK:
         if not os.path.exists(p):
             return None
-        raw = None
+        raw, why = None, "다른 프로그램이 잡고 있음"
         for _ in range(40):                      # 백신·동기화 프로그램이 잠깐 잡고 있을 수 있음
             try:
                 with open(p, "rb") as f:
@@ -204,8 +227,9 @@ def load_json(p, ok=lambda d: True):
                     raise ValueError("형식이 다름")
                 threading.Thread(target=_keep_copy, args=(p + ".bak", raw)).start()
                 return d
-            except ValueError:
-                pass
+            except ValueError as e:
+                why = "%s (%d바이트)" % (e, len(raw))
+        log_error("파일 읽기 " + nm, why)            # 안내는 화면에만 떴음: 제보로 받은 기록에서도 보이게
         if raw is None:                          # 깨진 게 아니라 다른 프로그램이 잡고 있음: 사본으로 켜고 원래 파일은 건드리지 않음
             try:
                 with open(p + ".bak", "rb") as f:
@@ -343,8 +367,11 @@ def _sane(base, d):
     예전에는 값 하나 때문에 프로그램이 아예 안 켜졌음"""
     def kind(v):
         return "수" if isinstance(v, (bool, int, float)) else type(v).__name__
-    return {k: (_sane(base[k], v) if isinstance(v, dict) and isinstance(base.get(k), dict) else v) for k, v in d.items()
-            if base.get(k) is None or kind(v) == kind(base[k])}
+
+    def bad(v):                                  # NaN·무한대: 100% 범위가 무한대면 다 100%인 가짜 만점이 나옴
+        return isinstance(v, float) and (v != v or abs(v) == float("inf"))
+    return {k: (_sane(base.get(k) or {}, v) if isinstance(v, dict) and isinstance(base.get(k, {}), dict) else v) for k, v in d.items()
+            if not bad(v) and (base.get(k) is None or kind(v) == kind(base[k]))}
 
 
 def load():

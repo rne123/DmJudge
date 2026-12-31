@@ -545,7 +545,7 @@ class Session:
         """t0 뒤로 게임 키가 안 들어온 까닭: 다른 키는 눌렸으면 키 설정, 아무것도 없으면 입력이 막힌 것"""
         return self.OTHER_KEYS if sum(1 for t in self._others if t >= t0) >= 20 else self.NO_KEYS
 
-    def _lane_counts(self, m, t0, t1, hits=()):
+    def _lane_counts(self, m, t0, t1, hits=None):
         """{레인: [화면에서 본 노트, 그 레인 키를 누른 횟수, 서로 맞은 수]}"""
         ln = LANES_OF.get(m, 6)
         n = {c: [0, 0, 0] for c in mode_channels("8B" if ln == 6 else m)}      # 트리거 키가 하나도 안 들어온 8B는 6B로 보임: 트리거 노트도 셈
@@ -560,6 +560,8 @@ class Session:
                 continue
             if c in n:
                 n[c][k] += 1
+        if hits is None:
+            hits = [h for h in self.all_hits() if t0 <= h[0] <= t1]
         for h in hits:
             if h[2] in n:
                 n[h[2]][2] += 1
@@ -642,6 +644,23 @@ class Session:
         return self._nk
 
     _nk = NO_KEYS
+    _away_t = None               # 다른 프로그램을 보기 시작한 때
+
+    def on_front(self, kind, now):
+        """0.5초마다: 게임이 맨 앞이 아니면 키가 안 들어오는 것이 당연하므로 '키 입력이 안 들어와요'를 세지 않는다.
+        (인터넷을 보는 동안 화면 그림을 노트로 세어 안내가 뜨고, 게임 키를 누를 때까지 안 사라지던 것. 2026-12-31 제보)
+        이미 뜬 글은 디맥냥이 창에서 읽을 수 있게 두고, 다른 프로그램을 30초 보고 있으면 지움"""
+        if kind == "game":
+            self._away_t = None
+            return
+        if self._no_key > 0:
+            self._no_key = 0
+        if kind == "mine":
+            self._away_t = None
+        elif self._away_t is None:
+            self._away_t = now
+        elif now - self._away_t > 30000.0 and self._no_key < 0:
+            self._no_key = 0
 
     def notes_bad(self):
         """no_keys가 알린 문제가 아직 그대로면 그 글 (해결되면 None)"""
@@ -2358,7 +2377,10 @@ class Session:
         if self.paused:
             return
         if conf >= 1.0:
-            self._no_key += 1
+            if ch[0] == "L":
+                self._no_key += 1
+            elif self._no_key > 0:           # 곡에서는 레인 노트가 늘 더 많음. 게임 메뉴 그림은 거의 사이드로 읽혀 거짓 안내가 떴음 (2026-12-31)
+                self._no_key -= 1
             self._bl_arr += 1
         if conf <= 0.0:
             # 3프레임 이상 일정하게 움직인 적 없는 것 = 노트가 아님 (FAST/SLOW 글자 등).

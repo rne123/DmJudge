@@ -462,7 +462,7 @@ class GraphDraw:
     def _draw_grades(self, win, cv):
         """판정 단계: 게임의 100% 범위를 가운데로, 바깥으로 100% 범위의 0.4배(노멀 16.67ms = 1/60초)마다 한 단계씩
         (게임의 MAX 90%, 80% … 1%, 그 밖은 BREAK). 위 = 빠름, 아래 = 느림. 막대 길이 = 개수(제곱근 눈금).
-        예상 점수: 만점 1,000,000을 노트 수로 나눠 판정 %만큼 (1%·BREAK = 0점)."""
+        예상 점수: 만점 1,000,000을 노트 수로 나눠 판정 %만큼 (BREAK = 0점)."""
         from .analysis import grade_levels, judge_score
         win = self._win100(win)
         cv.delete("all")
@@ -503,7 +503,7 @@ class GraphDraw:
                            fill=pal.FG if n else pal.DIM, font=(FONT, 7), anchor="w")
         cv.create_line(L, T, L, B, fill=pal.MID)
         return "%s · 예상 %.2f%% (%s점) · FAST %d · 100%% %d · SLOW %d · 한 단계 %.2fms, 막대 길이는 제곱근 눈금" % (
-            self._song_label(dur), sc["rate"], format(sc["score"], ","), sum(fast), center, sum(slow), step)
+            self._song_label(dur), sc["score"] // 100 / 100, format(sc["score"], ","), sum(fast), center, sum(slow), step)
 
     def _draw_hist(self, hist, win, cv=None):
         cv = cv or self.cv
@@ -1565,8 +1565,8 @@ class App(GraphDraw):
         self.lbl_fb = self._para(r)
         self.lbl_fb.pack(side="left", fill="x", expand=True, padx=(12, 0))
         self._hold(self.lbl_fb, self.FB_FAIL)
-        self._para(b, "위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 노트를 못 읽은 판이 있으면 줄마다 노트 수와 누른 횟수도 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요." if F.PIC_URL else
-                   "위에 쓴 글과 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 노트를 못 읽은 판이 있으면 줄마다 노트 수와 누른 횟수도 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요.").pack(fill="x", pady=(10, 0))
+        self._para(b, "위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 오류 내용과 못 읽은 판의 줄별 노트 수·누른 횟수, 게임 창 크기가 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요." if F.PIC_URL else
+                   "위에 쓴 글과 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 오류 내용과 못 읽은 판의 줄별 노트 수·누른 횟수, 게임 창 크기가 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요.").pack(fill="x", pady=(10, 0))
         self._say_fb(*self._fb_msg)
 
     def _say_fb(self, text, bad=False):
@@ -1889,11 +1889,11 @@ class App(GraphDraw):
             self.cfg["judge_setting_ms"] = js_
             self.cfg["output_setting_ms"] = os_
             w_, f_ = round(float(self.var_win.get()), 2), round(float(self.var_fs.get()), 2)
-            if w_ >= 1.0:                              # 0이나 음수면 계산을 못 함: 앞 값 그대로
+            if 1.0 <= w_ <= 100.0:                     # 0이나 음수, inf면 계산을 못 함: 앞 값 그대로 (칸의 끝 값이 100)
                 self.cfg["window_ms"] = w_
-            if f_ >= 1.0:
+            if 1.0 <= f_ <= 100.0:
                 self.cfg["fs_ms"] = f_
-        except (tk.TclError, ValueError):
+        except (tk.TclError, ValueError, OverflowError):
             return
         try:
             self.var_fsp.set(self._fs_preset_name(self.cfg["fs_ms"]))
@@ -1960,7 +1960,7 @@ class App(GraphDraw):
                    "text_fade": self._key_of(self.TFADE_LABELS, self.var_itfade.get(), "end"),
                    "text_scale": round(max(50, min(250, int(float(self.var_its.get())))) / 100.0, 2),
                    "swap_colors": bool(self.var_iswap.get())}
-        except (tk.TclError, ValueError):
+        except (tk.TclError, ValueError, OverflowError):
             return
         moved = (new["enabled"] != io.get("enabled", True)
                  or abs(new["text_scale"] - float(io.get("text_scale", 1.0))) > 1e-6)   # 글자 크기 → 창 높이가 바뀜
@@ -1978,7 +1978,7 @@ class App(GraphDraw):
     def on_obs(self):
         try:
             sc = max(50, min(400, int(float(self.var_obss.get())))) / 100.0
-        except (tk.TclError, ValueError):
+        except (tk.TclError, ValueError, OverflowError):
             return
         oo = self.cfg.setdefault("obs", {})
         oo["enabled"] = bool(self.var_obs.get())
@@ -3503,7 +3503,7 @@ class App(GraphDraw):
         sc = sf[3] if sf and len(sf) > 3 else None
         self._cfg(big["fast"], text=str(sf[0]) if sf else "-")
         self._cfg(big["slow"], text=str(sf[1]) if sf else "-")
-        self._cfg(big["rate"], text="%.2f%%" % sc["rate"] if sc else "-")
+        self._cfg(big["rate"], text="%.2f%%" % (sc["score"] // 100 / 100) if sc else "-")
         self._cfg(big["rate_n"], text=("정확도" if sc and sc.get("real") else "예상 정확도") + (" · %s점" % format(sc["score"], ",") if sc and not playing else ""))
         self._cfg(self.lbl_in, text="%d노트 · ±%.1f ms 밖" % (sf[2], self.ses.fs_range()) if sf else "")
         if playing:
@@ -4234,7 +4234,7 @@ class Loaded:
         if not r and self.song.get("lscore") is not None:
             gtxt = "   ·   게임(래더): %s점" % format(self.song["lscore"], ",")
         if gs:
-            gtxt = "   ·   게임: 100%% 아님 %d, BREAK %d → %.2f%% (%s점)" % (_rsum(r)[1:] + (gs["rate"], format(gs["score"], ",")))
+            gtxt = "   ·   게임: 100%% 아님 %d, BREAK %d → %.2f%% (%s점)" % (_rsum(r)[1:] + (gs["score"] // 100 / 100, format(gs["score"], ",")))
         return "디맥냥이: FAST %d · SLOW %d (±%.2f 밖) · 중앙 %s ms · 흔들림 ±%.1f%s" % (
             int((e < -win).sum()), int((e > win).sum()), win, signed(np.median(e)), float(np.subtract(*np.percentile(e, [84, 16])) / 2), gtxt)
 

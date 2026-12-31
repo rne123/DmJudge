@@ -116,6 +116,8 @@ class NoteTracker:
         self._full_span = list(self._lane_span.values())
         self._full_n = [b_ - a_ for a_, b_ in self._full_span]
         self._half_span = [span(self.half_of == h) for h in (0, 1)]
+        # 반쪽 안의 레인 경계마다 그 둘레 샘플 여섯 개 (시작, 끝)
+        self._half_gap = [[(p_ - 3, p_ + 3) for p_ in range(c0 + 3, c1 - 2) if self.lane_of[p_] != self.lane_of[p_ - 1]] for c0, c1 in self._half_span]
         # 반쪽 샘플 수 n 가운데 비율이 0.55 / wide_frac 이상이 되는 가장 작은 개수
         self._half_need = [[next((k for k in range(n + 1) if k / n >= f), n + 1) for f in (0.55, self.c["wide_frac"])]
                            for n in (b_ - a_ for a_, b_ in self._half_span)]
@@ -285,8 +287,13 @@ class NoteTracker:
                 if not cnt.any():
                     continue
                 n55, nw = self._half_need[h]
-                ok = (cnt >= n55) | ((cnt >= nw) & ((lc3 > 0).sum(0) >= 2))
                 hl = self._half_lanes[h]
+                two = (lc3 > 0).sum(0) >= 2
+                if not hl:
+                    # 4B·5B: 큰 노트(하트 스킨)는 옆 레인으로 한 샘플 넘어가기도 함 → 두 샘플부터 걸친 것으로 봄.
+                    # 레인 하나가 끝까지 그 색이면 반폭 노트 (일반 노트는 레인보다 좁음): 옆 레인은 겹친 노트가 덮은 것
+                    two &= ((lc3 > 1).sum(0) >= 2) | (lc3.max(0) >= self._full_n[1] - 1)
+                ok = (cnt >= n55) | ((cnt >= nw) & two)
                 if hl and c.get(("trig" if k_ == "t" else "side") + "_sv") and ok.any():
                     # 바꾼 색이 일반 노트와 비슷할 때: 떨어진 일반 노트 두 개(L1+L3)는 반폭 노트가 아님.
                     # 반폭 노트라면 모든 레인에 그 색이 보이거나 다른 노트가 덮고 있어야 함
@@ -297,6 +304,17 @@ class NoteTracker:
                     for a_, b_ in zip(*_edges(ok)):
                         if 2 * np.count_nonzero(whole[a_:b_]) < b_ - a_:
                             ok[a_:b_] &= whole[a_:b_]
+                if self._half_gap[h] and np.count_nonzero(ok) >= 5:
+                    # 반폭 노트는 레인 사이 틈에도 이어져 있음. 틈이 모두 까만 줄은 나란한 일반 노트들
+                    # (노트 색이 트리거·사이드와 비슷한 스킨: 뮤즈대시·하트의 분홍 노트 L1+L3을 트리거로, 4B 뮤즈대시의
+                    # 하늘색 테두리 + 옆 레인의 파란 노트를 사이드로 읽던 것. 2026-12-31)
+                    # 나란한 두 샘플이 어두워야 틈으로 봄: 한 샘플은 레인 선이나 겹친 노트의 그림자일 수 있음
+                    gap = ok
+                    for a_, b_ in self._half_gap[h]:
+                        near = bright[a_:b_] | mask[a_:b_]          # 게임에서 고른 어두운 색도 노트
+                        gap = gap & ~(near[1:5].all(0) if hl else (near[:-1] | near[1:]).all(0))
+                    if np.count_nonzero(gap) >= 5:          # 몇 줄뿐이면 노트 테두리 색 (어차피 노트로 안 잡힘)
+                        ok &= ~gap
                 hz = None
                 if hl:
                     # 반폭 노트 위에 일반 노트가 겹친 줄: 반폭 노트 색이 레인 하나를 가장자리까지 꽉 채우고
@@ -1527,6 +1545,7 @@ class JudgeLineWatch:
         self._tops = []          # 최근 몇 프레임의 '아래가 가려진 덩어리' 윗끝 {레인: [y]}
         self._gated = []         # '곡 끝' 상태에서 버려진 확실한 도달 시각 (다시 시작 감지용)
         self.good = None         # 이 곡에서 잘 보이던 판정선 (모양, 보인 수, 본 수): 새로 외운 모양이 틀렸을 때 되돌림
+        self.t0 = self.shown = None      # 처음 본 시각 / 판정선이 마지막으로 보인 시각 (첫 곡 전에는 저장해 둔 모양으로 봄)
         self.start_kind = None   # 마지막 '다시 시작'의 근거: "judge"(판정선 보임) / "reopen"(도달이 꾸준히 나옴)
 
     def _band(self, frame):
@@ -1596,6 +1615,13 @@ class JudgeLineWatch:
                 self.good = (self.tmpl, self.seen_n, self.samp_n)
             self.tmpl = cand
             self.seen_n = self.samp_n = 0
+
+    def away(self, t):
+        """게임 플레이 화면이 아닌 것이 확실한가: 아는 판정선 모양이 1.2초 넘게 안 보이고, 곡 중도 아님 (선곡·결과 화면, 다른 창).
+        판정선 모양을 아직 모르면 늘 False"""
+        if self.playing or (self.tmpl is None and self.ref is None) or self.t0 is None:
+            return False
+        return t - (self.t0 if self.shown is None else self.shown) > 1200.0
 
     def reopen(self):
         """'곡 끝' 상태를 바깥에서 푼다: 버려진 확실한 도달이 그 레인 키 입력과 박자 맞게 겹침 = 곡을 치고 있음
@@ -1668,6 +1694,10 @@ class JudgeLineWatch:
             self.good = None
             self.last_seen = t
         vis = self.visible(band)
+        if self.t0 is None:
+            self.t0 = t
+        if vis or (self.tmpl is None and self.visible(band, self.ref)):
+            self.shown = t
         if vis:
             self.last_seen = t
             if self.ended:
