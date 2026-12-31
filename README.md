@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.1-ffd166" alt="version 1.0.1">
+  <img src="https://img.shields.io/badge/version-1.0.2-ffd166" alt="version 1.0.2">
   <img src="https://img.shields.io/badge/Windows-10_·_11-3ab7ff" alt="Windows 10 · 11">
   <img src="https://img.shields.io/badge/buttons-4B_·_5B_·_6B_·_8B-6fcf7f" alt="buttons 4B · 5B · 6B · 8B">
   <img src="https://img.shields.io/badge/language-KO_·_EN_·_JA_·_ZH-b388ff" alt="language KO · EN · JA · ZH">
@@ -475,6 +475,9 @@
 </details>
 
 ## 업데이트 내역
+
+### v1.0.2
+- **닮은 곡(4B)**: 채보 자료에 그래프가 없는 4B 곡을 쳐도 닮은 곡을 찾아 줘요. 제보받은 4B 채보 4개도 추천에 나와요.
 
 ### v1.0.1
 - **채보 제보**: [의견 보내기]에 **[채보 제보하기]** 가 생겼어요. 곡이 끝날 때마다 채보의 모양(노트 수, 밀도, 패턴 비율)을 내 PC에 모아 두고, 버튼을 누를 때만 보내요. 점수, 판정, 누른 키는 보내지 않아요. 모으기 싫으면 **[채보 데이터 수집]** 을 꺼 주세요.

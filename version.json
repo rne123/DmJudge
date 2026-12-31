@@ -1,12 +1,21 @@
 {
- "version": "1.0.1",
+ "version": "1.0.2",
  "notes": [
-  "채보 제보: [의견 보내기]의 [채보 제보하기]로 플레이한 채보의 모양을 보낼 수 있어요.",
-  "버튼을 누를 때만 보내요. 점수, 판정, 누른 키는 보내지 않아요.",
-  "[지난 기록 불러오기]로 저장해 둔 기록의 채보도 모을 수 있어요.",
-  "닮은 곡: 제보받은 채보 63개를 더했고, 이미 친 곡도 표시해서 보여 줘요."
+  "닮은 곡(4B): 채보 자료에 그래프가 없는 4B 곡을 쳐도 닮은 곡을 찾아 줘요.",
+  "제보받은 4B 채보 4개도 추천에 나와요."
  ],
  "log": [
+  {
+   "v": "1.0.2",
+   "ko": [
+    "닮은 곡(4B): 채보 자료에 그래프가 없는 4B 곡을 쳐도 닮은 곡을 찾아 줘요.",
+    "제보받은 4B 채보 4개도 추천에 나와요."
+   ],
+   "en": [
+    "Similar charts now work for 4B charts that have no graph in the chart data.",
+    "4 shared 4B charts were added to the suggestions."
+   ]
+  },
   {
    "v": "1.0.1",
    "ko": [
@@ -174,15 +183,15 @@
    ]
   }
  ],
- "bytes": 3737068,
+ "bytes": 3737433,
  "files": {
   "COACH.md": "52a8a48add08258c2e14789918c68727f828339e1baef237dbaf65b60ed76a1f",
   "INSTALL.bat": "a1196986c5a6a39bfdd47aefc798172f759f0ffcd3cfc1c1bcd8b75c5f240b6a",
   "LICENSE": "1dc4079bd1829793a637fd0c2defd96cc651f8318813fabc8dbf32d63c9c0600",
-  "MANUAL.txt": "82fe4f2d82dc03ae2f9d1972d01d81679ae0885172a53a3d701f822b5ca51a04",
+  "MANUAL.txt": "e9a301339d8ceda281b632e0984f1504e36d7b0360515a2eb98042172741dacd",
   "README.en.md": "01ea28fefb60fbc726d785449ea9797f45514f4fb581992041e744684117ff0f",
   "README.ja.md": "de1675cbb748cbb2eb4315c6b3ff551210010ed665406216b1297490679d3142",
-  "README.md": "32ab28556e18c14d78ff1c113d63efd4a040485f13d973464415b20b90bca652",
+  "README.md": "733e3d2c3661b0ca87f9d8831d04d0ceec0db1f4379db7660e13007be2f67d06",
   "README.zh-CN.md": "c3e63c84c276a83661a69fb290a6dd184842b280493cdbb3fadfe309d3b99e49",
   "README.zh-TW.md": "9b6052d81b5a867e07211586ea56596efc7d8c51712bff8816c9e020a17a427f",
   "START.bat": "ac03ee6295be138bcc65df5da64e41265a0de796557d943b25daa8ab67cdefc7",
@@ -192,7 +201,7 @@
   "dmjudge/autoset.py": "44818cc2b35b77b5836b36ad8d56a746485157392f25bad7410d182dc4ec0247",
   "dmjudge/calibrate.py": "6b1b1e3bb6d51ee3de14f9c659e0bdd7ec8c366bcb4047809f72dbf526cf559a",
   "dmjudge/capture.py": "e4895e66be6eee400167c574158dffa9f9ee96112b4c4d900ea3daf502bd3dc8",
-  "dmjudge/chartpack.json": "0c72c3b2c9335b16f023b23b7356347efb6a71bfee54a7eeafcb4183010f863b",
+  "dmjudge/chartpack.json": "26bd26e362b8e48da789694b412d6a5c70958e141d5bddf650b1521269bb09b7",
   "dmjudge/coach.py": "c57b9711fd33fc5e6544c0079e642039650838d517185ad1029e61e00e7759a5",
   "dmjudge/coach_habit.py": "52ccfb5703e28228f38002c681dbb6b579218735270bf6ccfed1b3011941886d",
   "dmjudge/coach_lang.py": "751b05ca824186131d60def2d624ab3f74ff8d6a71813709fbc790265143976e",
@@ -220,13 +229,13 @@
   "dmjudge/replay.py": "0cc796a6d57c65114c1f5e34f00d5ac4d3a8d5d21384b852378f1cebb1464bdc",
   "dmjudge/result_ocr.py": "d810b67d5805164b8330a7d619d782bccbc3254161d0e6d187175bf4ac3b309a",
   "dmjudge/session.py": "b08838162b84f8ba5ae534e3cc15d45aa99595a52e1fee04403c7732ac2e5499",
-  "dmjudge/similar.py": "00960b2030da8d6ac4590bcacf32e88fdc7a711b7060efeaf75dbf62a0ebfbbc",
+  "dmjudge/similar.py": "9fbda3775fc33f732d186440d37ee900ecbaf66f516ea4b14a811a9d157092ae",
   "dmjudge/songdb.json": "6e39229f0453f7e1daf16585e3914ed199afafb1a26f5517c3c6852ee9302992",
   "dmjudge/songs.py": "006f70222fc93a68118cd5067ac3e8cbbd2c00485695a17911ca24dff2927e4f",
   "dmjudge/tracker.py": "a76df171d6119eeb02fae2239bcf8995cc89e13c7ce6feda34545e9f6e61656e",
   "dmjudge/tutorial.py": "ba902349af12971071f48ab4e956e1169c06ec8cfa9ad6af6fbb273d24ff7c67",
   "dmjudge/ui.py": "6c65008b5f49a0bac273574ad70717c1cd1c5043817ee80a3e93e49bb861ef70",
-  "dmjudge/update.py": "11dd725d1a47c87f386e860bdbccffa7835b1670d075d34f35d224c0ba9597fd",
+  "dmjudge/update.py": "b242b6e5db9453bf17c7449abf53da87bc55ebcc862ac2d1327c5a504f995079",
   "dmjudge/wincap.py": "e242788ba9c10e10c133acde5a87a13acc245040c418beb8f3ae001201c6bde9",
   "install.ps1": "fe712ca881d92fbfe5e77bf4cc07e7943a4c9db1017d635c34809631b944fdb0",
   "main.py": "3deafb6ea4f8ac732e8712b32f48151d5cd72a517c9a3d677e7a1e8ee8b2670d",
