@@ -367,7 +367,7 @@ The status line, button modes and notices at the top are always visible. Switch 
 ## Is it safe?
 
 - <b>It doesn't touch the game.</b> It does not read game memory or change game files. It only uses screen capture and key input.
-- <b>It doesn't send your data.</b> Key input, screen images and records stay on your PC. It goes online only for setup, updates, checking the song list (<b>[Update song list]</b>), downloading chart data (<b>[Download data]</b>) or song titles (<b>[Get song titles]</b>), and when you send a message yourself in <b>[Feedback]</b>.
+- <b>It doesn't send your data.</b> Key input, screen images and records stay on your PC. It goes online only for setup, updates, checking the song list (<b>[Update song list]</b>), downloading chart data (<b>[Download data]</b>) or song titles (<b>[Get song titles]</b>), and when you send a message yourself in <b>[Feedback]</b> or press <b>[Send charts]</b>. That button sends only the shape of the charts you played (title, note count, density, pattern ratios), never scores, judgements or key presses.
 - <b>It records game keys only</b>, and only while the game or DmJudge is the active window.
 - <b>All source code is public.</b> There is no exe. The code here runs as is with official Python.
 

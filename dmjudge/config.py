@@ -82,6 +82,7 @@ DEFAULTS = {
     "record_dir": "",            # 비우면 프로그램 폴더의 '기록' 폴더
     "measure": "eye",            # eye(눈판정) / ear(귀판정)
     "focus_only": True,          # 게임 창(DJMAX RESPECT V) 또는 분석기 창이 맨 앞일 때만 키 기록
+    "chart_report": True,        # 곡이 끝나면 채보의 모양을 chart_report.txt에 모음 (보내는 것은 [채보 제보하기]를 누를 때만)
     "ui": {"alpha": 0.92, "geometry": "", "theme": "다크 골드", "lang": "ko", "note_colors": {}},     # topmost 기본: 일반판 켜짐 / OBS판 꺼짐 (ui.py)
     "indicator": {               # 기어 위 EARLY/LATE 인디케이터
         "enabled": True,

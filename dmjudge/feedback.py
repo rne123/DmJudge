@@ -71,16 +71,16 @@ def error_log():
     return t[i + 1:] if i >= 0 else t
 
 
-def body(text, who="", pic="", log=""):
+def body(text, who="", pic="", log="", limit=MAX):
     """보낼 내용 전부 (이것 말고는 아무것도 안 보냄). pic = 먼저 보낸 사진의 주소, log = [오류 기록도 같이 보내기]를 켰을 때만"""
-    return {ENTRY["text"]: text.strip()[:MAX] + ("\n\n[사진] " + pic if pic else "") + ("\n\n[오류 기록]\n" + log if log else ""), ENTRY["who"]: who.strip()[:100], ENTRY["ver"]: version()}
+    return {ENTRY["text"]: text.strip()[:limit] + ("\n\n[사진] " + pic if pic else "") + ("\n\n[오류 기록]\n" + log if log else ""), ENTRY["who"]: who.strip()[:100], ENTRY["ver"]: version()}
 
 
-def send(text, who="", pic="", log=""):
+def send(text, who="", pic="", log="", limit=MAX):
     """보내고 구글이 받았는지 확인. 안 되면 OSError"""
     import urllib.parse
     import urllib.request
-    q = urllib.request.Request(url(), urllib.parse.urlencode(body(text, who, pic, log)).encode("ascii"), {"User-Agent": "DmJudge"})
+    q = urllib.request.Request(url(), urllib.parse.urlencode(body(text, who, pic, log, limit)).encode("ascii"), {"User-Agent": "DmJudge"})
     with urllib.request.urlopen(q, timeout=15) as r:              # 칸이 안 맞으면 400 → HTTPError(OSError)
         if r.status != 200 or "formResponse" not in r.geturl():   # 폼을 닫아 두면 closedform, 로그인을 요구하면 다른 주소로 감
             raise OSError("의견 받는 곳이 닫혀 있음")

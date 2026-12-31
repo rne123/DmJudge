@@ -20,6 +20,7 @@ error_log.txt
 
 # 오답노트·기록 저장 (개인 기록)
 coach_history.json
+chart_report.txt
 기록/
 
 # 자동 사본·깨진 파일·캡처 오류 기록

@@ -1596,6 +1596,21 @@ class App(GraphDraw):
         self._para(b, "위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 오류 내용과 못 읽은 판의 줄별 노트 수·누른 횟수, 게임 창 크기가 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요." if F.PIC_URL else
                    "위에 쓴 글과 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 오류 내용과 못 읽은 판의 줄별 노트 수·누른 횟수, 게임 창 크기가 들어 있어요. 친 기록, 설정, 누른 키는 보내지 않아요.").pack(fill="x", pady=(10, 0))
         self._say_fb(*self._fb_msg)
+        b = self._card(t, "채보 제보", "채보 자료를 받아 오는 사이트에 아직 없는 채보가 많아요. 플레이한 채보를 제보해 주시면 프로그램을 개선하는 데 큰 도움이 돼요. 감사합니다!")
+        r = tk.Frame(b, bg=pal.CARD)
+        r.pack(fill="x")
+        self._btn(r, "채보 제보하기", self.on_chart_report).pack(side="left")
+        self._btn(r, "내용 보기", self.on_chart_view).pack(side="left", padx=(6, 0))
+        self.lbl_chart = self._lbl(r, "", 9, fg=pal.DIM)
+        self.lbl_chart.pack(side="left", padx=(10, 0))
+        r.bind("<Visibility>", lambda e: self._chart_say(None if self._chart_busy else ""))      # 이 화면을 열 때마다 모인 수를 새로
+        q = tk.Frame(b, bg=pal.CARD)
+        q.pack(fill="x", pady=(8, 0))
+        self._btn(q, "지난 기록 불러오기", self.on_chart_gather).pack(side="left")
+        self.var_chart = tk.IntVar(value=1 if self.cfg.get("chart_report", True) else 0)
+        self._ck(q, "채보 데이터 수집", self.var_chart, self.on_chart_keep).pack(side="left", padx=(12, 0))
+        self._chart_say()
+        self._para(b, "곡이 끝날 때마다 채보의 모양(노트 수, 밀도, 패턴 비율)을 내 PC에 모아 두고, 버튼을 누를 때만 보내요. 점수, 판정, 누른 키는 보내지 않아요. 모으기 싫으면 [채보 데이터 수집]을 꺼 주세요.").pack(fill="x", pady=(10, 0))
 
     def _say_fb(self, text, bad=False):
         self._fb_msg = (text, bad)
@@ -1618,6 +1633,77 @@ class App(GraphDraw):
         t = F.error_log()
         self._help("오류 기록", "오류 기록", body=self._scroll_body(
             [("t", x) for x in t.split("\n") if x.strip()] or [("t", "남은 오류 기록이 없어요.")]))
+
+    _chart_busy, _chart_msg = False, ""
+
+    def _chart_say(self, text=None):
+        """[채보 제보하기] 옆 글: 모인 수, 보낸 뒤에는 결과"""
+        from . import similar
+        self._chart_msg = self._chart_msg if text is None else text
+        n = len(similar.reports()[0])
+        self.lbl_chart.configure(text=self._chart_msg or ("모인 채보 %d개" % n if n else "아직 모인 채보가 없어요." if self.cfg.get("chart_report", True) else ""))
+
+    def on_chart_report(self):
+        """[채보 제보하기]: 누를 때만, 곡이 끝날 때마다 쌓아 둔 채보의 모양을 보냄 (의견과는 따로)"""
+        from . import feedback, similar
+        if self._chart_busy:
+            return
+        if not similar.reports()[0]:
+            return self._chart_say("")
+        self._chart_busy, box = True, []
+
+        def work():
+            try:
+                box.append("보냈어요. 고마워요! (채보 %d개)" % similar.send_reports(lambda s: feedback.send(s, limit=7000)))
+            except OSError:
+                box.append("보내지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.")
+            except Exception:
+                C.log_error("채보 제보")
+                box.append("보내지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.")
+
+        def wait():
+            if not box:
+                return self.root.after(50, wait)
+            self._chart_busy = False
+            self._chart_say(box[0])
+        self._chart_say("보내는 중…")
+        threading.Thread(target=work, daemon=True).start()
+        self.root.after(50, wait)
+
+    def on_chart_gather(self):
+        """[지난 기록 불러오기]: 저장해 둔 기록의 채보를 모음. 보내지는 않음. 곡 중에는 쉼"""
+        from . import record, similar
+        if self._chart_busy:
+            return
+        self._chart_busy, at, box, folder = True, [0, 0], [], record.record_dir(self.cfg)
+
+        def work():
+            try:
+                n = similar.gather(folder, self.ses.in_song, lambda i, m: at.__setitem__(slice(None), (i, m)))
+                box.append("새로 모은 채보 %d개" % n if n else "새로 모을 채보가 없어요.")
+            except Exception:
+                C.log_error("지난 기록 채보")
+                box.append("지난 기록을 읽지 못했어요. 다시 눌러 주세요.")
+
+        def wait():
+            if box:
+                self._chart_busy = False
+                return self._chart_say(box[0])
+            self._chart_say("지난 기록 읽는 중… (%d/%d)" % (at[0], at[1]))
+            self.root.after(300, wait)
+        threading.Thread(target=work, daemon=True).start()
+        wait()
+
+    def on_chart_keep(self):
+        self.cfg["chart_report"] = bool(self.var_chart.get())
+        self.ctrl.save_cfg()
+        self._chart_say(None if self._chart_busy else "")
+
+    def on_chart_view(self):
+        from . import similar
+        new, _ = similar.reports()
+        self._help("채보 제보", "채보 제보", body=self._scroll_body(
+            [("t", "보낼 채보 %d개" % len(new)), ("t", similar.report_head())] + [("t", x) for x in new] if new else [("t", "아직 모인 채보가 없어요.")]))
 
     def on_fb_pic(self):
         p = filedialog.askopenfilename(title="보낼 사진 고르기", filetypes=[("사진", "*.png *.jpg *.jpeg *.webp *.bmp")])
@@ -4687,9 +4773,9 @@ class CoachWindow:
                      "noname": "이 곡의 이름을 몰라서 찾지 못했어요.", "nofloor": "이 채보의 상수를 몰라서 찾지 못했어요.",
                      "error": "닮은 곡을 찾지 못했어요."}.get(sim["why"])
                 if has:
-                    s = ("이 곡(회색)과 그래프의 높은 쪽이 닮은 안 친 곡이에요. 줄마다 닮은 순서예요." if sim["near"] else "닮은 곡도, 주성향이 같은 곡도 못 찾았어요." if not sim["rows"]
+                    s = ("이 곡(회색)과 그래프의 높은 쪽이 닮은 곡이에요. 줄마다 닮은 순서예요." if sim["near"] else "닮은 곡도, 주성향이 같은 곡도 못 찾았어요." if not sim["rows"]
                          else ("닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 곡을 친 곡에서 골랐어요." if sim["own"]
-                               else "닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 안 친 곡을 골랐어요.") % sim["main"])
+                               else "닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 곡을 골랐어요.") % sim["main"])
                 if sim.get("fail"):
                     s = "새 자료를 받지 못해서 받아 둔 자료로 보여 드려요."
                 cap.configure(text=T("자료를 받는 중이에요…" if self._sim_job else s))
@@ -4729,13 +4815,13 @@ class CoachWindow:
             L = sim_lines(m)
             for q, (up, rs) in enumerate(L):
                 cv.create_text(4, q * 244 + 12, text=T(("상수가 같거나 높은 곡 (이 곡 %.1f)" if up else "상수가 낮은 곡 (이 곡 %.1f)") % m["floor"]), anchor="w", fill=pal.FG, font=(FONT, 9))
-            for q, c, (nm, d, f, bpm, g) in [(q, c, r) for q, (_, rs) in enumerate(L) for c, r in enumerate(rs)]:
+            for q, c, (nm, d, f, bpm, g, old) in [(q, c, r) for q, (_, rs) in enumerate(L) for c, r in enumerate(rs)]:
                 Y = q * 244 + 26
                 nm = nm if self.ko else lang.tr(nm)          # 자르기 전에 그 언어 이름으로
                 x, y = w * c + w / 2, Y + 122
                 at = lambda k, r: (x + R * r * math.sin(2 * math.pi * k / 7), y - R * r * math.cos(2 * math.pi * k / 7))
                 cv.create_text(x, Y + 10, text=nm if len(nm) <= 22 else nm[:21] + "…", fill=pal.FG, font=(FONT, 9, "bold"))
-                cv.create_text(x, Y + 28, text="%s %.1f" % (d, f) + (" · BPM %g" % bpm if bpm else ""), fill=pal.DIM, font=(FONT, 8))
+                cv.create_text(x, Y + 28, text="%s %.1f" % (d, f) + (" · BPM %g" % bpm if bpm else "") + (" · " + T("친 곡") if old else ""), fill=pal.DIM, font=(FONT, 8))
                 if g is None:
                     cv.create_text(x, y, text=T("그래프 자료 없음"), fill=pal.DIM, font=(FONT, 8))
                     continue
@@ -4748,7 +4834,7 @@ class CoachWindow:
                 for v, col in ((m["g"], pal.DIM), (g, pal.OKC)):
                     if v is not None:
                         cv.create_polygon([at(k, v[k] / top) for k in range(7)], outline=col, fill="", width=2)
-            cv.create_text(W - 4, len(L) * 244 + 8, text=T("채보 자료: EZ2PATTERN (ez2pattern.kr) · %s에 받음" % m["saved"]), anchor="e", fill=pal.DIM, font=(FONT, 8))
+            cv.create_text(W - 4, len(L) * 244 + 8, text=T("채보 자료: EZ2PATTERN (ez2pattern.kr) · %s에 받음 · 일부는 제보받은 채보" % m["saved"]), anchor="e", fill=pal.DIM, font=(FONT, 8))
 
         def draw(e=None):
             W = cv.winfo_width()

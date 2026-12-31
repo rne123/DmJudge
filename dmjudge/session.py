@@ -998,6 +998,8 @@ class Session:
             try:
                 base, info = record.name_song(base, frame, cfg, button, when, cover=cover, ladder=ladder, counts=counts, judge=judge)
                 nm = os.path.basename(base)
+                if info["sure"]:
+                    self._chart_join(song=(record.song_of(nm + "_raw.csv"), g[0]))
                 if info.get("texts") is not None and not info["sure"] and ladder is None and not info.get("mission"):
                     # 알림창 등이 제목을 가림: 결과 화면이 떠 있는 동안 몇 번 더 찍어 이름을 다시 읽는다 (retitle)
                     self._title_job = {"base": base, "button": button, "cfg": cfg, "left": 8,
@@ -1300,6 +1302,20 @@ class Session:
     # ------------------------------------------------------------ 코치 (곡이 끝난 뒤에만, 별도 스레드로)
     coach_bad = False            # 방금 곡의 오답노트를 만들다 오류가 남
 
+    _chart_song = _chart_rep = None
+
+    def _chart_join(self, song=None, rep=None):
+        """곡 이름과 분석이 같은 판으로 모이면 채보 한 줄을 쌓음 (곡이 끝난 뒤 도는 스레드에서만)"""
+        self._chart_song, self._chart_rep = song or self._chart_song, rep or self._chart_rep
+        s, r = self._chart_song, self._chart_rep
+        if not self.cfg.get("chart_report", True) or s is None or r is None or s[0] is None or r[1] is None or abs(s[1] - r[1]) > 3000.0 or not r[0].get("game"):
+            return
+        try:
+            from . import similar
+            similar.note_chart(r[0], s[0])
+        except Exception:
+            log_error("채보 쌓기")
+
     def coach_after_song(self):
         """끝난 곡의 오답노트를 만들어 코치 기록(coach_history.json)에 남긴다. 플레이 중에는 부르지 않는다."""
         if getattr(self, "_coach_busy", False):
@@ -1311,10 +1327,11 @@ class Session:
             try:
                 while True:
                     self._coach_again = False
-                    rep, adv, _ = self.coach_make()
+                    rep, adv, st = self.coach_make()
                     self.coach_bad = False
                     if rep is not None:
                         self.coach_last = (rep, adv)
+                        self._chart_join(rep=(rep, st))
                     if not self._coach_again:
                         break
             except Exception:

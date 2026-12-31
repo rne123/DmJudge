@@ -7613,12 +7613,6 @@
 "没有图形数据",
 "沒有圖形資料"
 ],
-"채보 자료: EZ2PATTERN (ez2pattern.kr) · %s에 받음": [
-"Chart data: EZ2PATTERN (ez2pattern.kr) · downloaded %s",
-"譜面データ: EZ2PATTERN (ez2pattern.kr) · %sに受信",
-"谱面数据：EZ2PATTERN (ez2pattern.kr) · 下载于 %s",
-"譜面資料：EZ2PATTERN (ez2pattern.kr) · 下載於 %s"
-],
 "순간": [
 "Peak",
 "瞬間",
@@ -7697,18 +7691,6 @@
 "没有相似谱面，因此从打过的谱面中选了本谱面（灰色）主要倾向“%s”较多的谱面。",
 "沒有相似譜面，因此從打過的譜面中選了本譜面（灰色）主要傾向「%s」較多的譜面。"
 ],
-"닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 안 친 곡을 골랐어요.": [
-"No similar charts, so these are ones you haven't played with a lot of this chart's (gray) main pattern: %s.",
-"似ている譜面がないため、この譜面(灰色)の主な傾向「%s」が多い未プレイの譜面を選びました。",
-"没有相似谱面，因此选了没打过、且本谱面（灰色）主要倾向“%s”较多的谱面。",
-"沒有相似譜面，因此選了沒打過、且本譜面（灰色）主要傾向「%s」較多的譜面。"
-],
-"이 곡(회색)과 그래프의 높은 쪽이 닮은 안 친 곡이에요. 줄마다 닮은 순서예요.": [
-"Charts you haven't played whose highest graph values are close to this one (gray). Each row: most similar first.",
-"この譜面(灰色)とグラフの高い部分が似ている、未プレイの譜面です。各行、似ている順です。",
-"这些是你还没打过的谱面，图形中较高的部分与本谱面（灰色）相似，每行按相似度排列。",
-"這些是你還沒打過的譜面，圖形中較高的部分與本譜面（灰色）相似，每行按相似度排列。"
-],
 "상수가 같거나 높은 곡 (이 곡 %.1f)": [
 "Same or higher constant (this chart: %s)",
 "定数が同じか高い譜面 (この譜面 %s)",
@@ -7720,5 +7702,125 @@
 "定数が低い譜面 (この譜面 %s)",
 "定数更低的谱面（本谱面 %s）",
 "定數更低的譜面（本譜面 %s）"
+],
+"채보 자료를 받아 오는 사이트에 아직 없는 채보가 많아요. 플레이한 채보를 제보해 주시면 프로그램을 개선하는 데 큰 도움이 돼요. 감사합니다!": [
+"The site we get chart data from is still missing many charts. Sharing the charts you play helps a lot in improving the app. Thank you!",
+"譜面データの提供元サイトには、まだ載っていない譜面がたくさんあります。プレイした譜面を提供していただけると、プログラムの改善に大変役立ちます。ありがとうございます！",
+"提供谱面数据的网站还缺少很多谱面。分享你打过的谱面，对改进程序有很大帮助。谢谢！",
+"提供譜面資料的網站還缺少很多譜面。分享你打過的譜面，對改進程式有很大幫助。謝謝！"
+],
+"곡이 끝날 때마다 채보의 모양(노트 수, 밀도, 패턴 비율)을 내 PC에 모아 두고, 버튼을 누를 때만 보내요. 점수, 판정, 누른 키는 보내지 않아요. 모으기 싫으면 [채보 데이터 수집]을 꺼 주세요.": [
+"After each song, the shape of its chart (note count, density, pattern ratios) is kept on your PC and sent only when you press the button. Scores, judgements and key presses are not sent. To stop collecting, turn off [Collect chart data].",
+"曲が終わるたびに譜面の特徴（ノーツ数、密度、パターンの割合）を自分のPCにためておき、ボタンを押したときだけ送ります。スコア、判定、押したキーは送りません。収集したくない場合は[譜面データの収集]をオフにしてください。",
+"每首歌结束后，谱面的特征（音符数、密度、键型比例）会保存在你的电脑上，只有按下按钮时才会发送。不会发送分数、判定和按键。如果不想收集，请关闭[收集谱面数据]。",
+"每首歌結束後，譜面的特徵（音符數、密度、鍵型比例）會儲存在你的電腦上，只有按下按鈕時才會傳送。不會傳送分數、判定和按鍵。如果不想收集，請關閉[收集譜面資料]。"
+],
+"채보 제보": [
+"Share charts",
+"譜面の提供",
+"分享谱面",
+"分享譜面"
+],
+"채보 제보하기": [
+"Send charts",
+"譜面を送る",
+"发送谱面",
+"傳送譜面"
+],
+"채보 데이터 수집": [
+"Collect chart data",
+"譜面データの収集",
+"收集谱面数据",
+"收集譜面資料"
+],
+"아직 모인 채보가 없어요.": [
+"No charts collected yet.",
+"まだ集まった譜面はありません。",
+"还没有收集到谱面。",
+"還沒有收集到譜面。"
+],
+"보내지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.": [
+"Couldn't send it. Check your internet connection and try again.",
+"送信できませんでした。インターネット接続を確認して、もう一度押してください。",
+"发送失败。请检查网络连接后重试。",
+"傳送失敗。請檢查網路連線後重試。"
+],
+"[채보 제보 1] 곡 | 버튼 | 난이도 | 노트 | 읽은 노트 | 초 | BPM | 노트 순간 동치 롱 사이드 16분외 연타 | 트릴 계단 겹계단 드르륵 따닥 폭타 알약폭타 알약 햄부기 레이저 (%)": [
+"[Chart report 1] Song | Buttons | Difficulty | Notes | Notes read | Seconds | BPM | Notes, Peak, Chords, Long, Side, Non-16th, Jacks | Trill, Stairs, Double stairs, Rolls, Minijacks, Stream, Paired stream, Paired stairs, Trig mix, Laser (%)",
+"[譜面の提供 1] 曲 | ボタン | 難易度 | ノーツ | 読み取ったノーツ | 秒 | BPM | ノーツ, 瞬間, 同時押し, ロング, サイド, 16分以外, 縦連 | トリル, 階段, 二重階段, 32分階段, 微縦連, 乱打, 隣接乱打, 隣接階段, トリガー交互, 交互縦連 (%)",
+"[谱面分享 1] 歌曲 | 按键数 | 难度 | 音符 | 读取的音符 | 秒 | BPM | 音符, 瞬间, 多押, 长条, 侧键, 非16分, 纵连 | 交互, 楼梯, 双押楼梯, 滚奏, 短纵, 乱打, 相邻双押乱打, 相邻双押楼梯, 扳机·三押, 中键交互 (%)",
+"[譜面分享 1] 歌曲 | 按鍵數 | 難度 | 音符 | 讀取的音符 | 秒 | BPM | 音符, 瞬間, 多押, 長條, 側鍵, 非16分, 縱連 | 交互, 樓梯, 雙押樓梯, 滾奏, 短縱, 亂打, 相鄰雙押亂打, 相鄰雙押樓梯, 扳機·三押, 中鍵交互 (%)"
+],
+"모인 채보 %d개": [
+"Charts collected: %s",
+"集まった譜面 %s個",
+"已收集谱面 %s 个",
+"已收集譜面 %s 個"
+],
+"보냈어요. 고마워요! (채보 %d개)": [
+"Sent. Thank you! (Charts: %s)",
+"送信しました。ありがとうございます！ (譜面 %s個)",
+"已发送，谢谢！（谱面 %s 个）",
+"已傳送，謝謝！（譜面 %s 個）"
+],
+"보낼 채보 %d개": [
+"Charts to send: %s",
+"送る譜面 %s個",
+"待发送谱面 %s 个",
+"待傳送譜面 %s 個"
+],
+"지난 기록 불러오기": [
+"Load past records",
+"過去の記録を読み込む",
+"读取以往记录",
+"讀取以往記錄"
+],
+"지난 기록 읽는 중… (%d/%d)": [
+"Reading past records… (%s/%s)",
+"過去の記録を読み込み中… (%s/%s)",
+"正在读取以往记录… (%s/%s)",
+"正在讀取以往記錄… (%s/%s)"
+],
+"새로 모은 채보 %d개": [
+"New charts collected: %s",
+"新しく集まった譜面 %s個",
+"新收集谱面 %s 个",
+"新收集譜面 %s 個"
+],
+"새로 모을 채보가 없어요.": [
+"No new charts to collect.",
+"新しく集められる譜面はありません。",
+"没有可新收集的谱面。",
+"沒有可新收集的譜面。"
+],
+"지난 기록을 읽지 못했어요. 다시 눌러 주세요.": [
+"Couldn't read the past records. Please try again.",
+"過去の記録を読み込めませんでした。もう一度押してください。",
+"读取以往记录失败，请重试。",
+"讀取以往記錄失敗，請重試。"
+],
+"채보 자료: EZ2PATTERN (ez2pattern.kr) · %s에 받음 · 일부는 제보받은 채보": [
+"Chart data: EZ2PATTERN (ez2pattern.kr) · downloaded %s · some charts shared by players",
+"譜面データ: EZ2PATTERN (ez2pattern.kr) · %sに受信 · 一部はプレイヤー提供の譜面",
+"谱面数据：EZ2PATTERN (ez2pattern.kr) · 下载于 %s · 部分谱面由玩家分享",
+"譜面資料：EZ2PATTERN (ez2pattern.kr) · 下載於 %s · 部分譜面由玩家分享"
+],
+"이 곡(회색)과 그래프의 높은 쪽이 닮은 곡이에요. 줄마다 닮은 순서예요.": [
+"Charts whose highest graph values are close to this one (gray). Each row: most similar first.",
+"この譜面(灰色)とグラフの高い部分が似ている譜面です。各行、似ている順です。",
+"这些谱面图形中较高的部分与本谱面（灰色）相似，每行按相似度排列。",
+"這些譜面圖形中較高的部分與本譜面（灰色）相似，每行按相似度排列。"
+],
+"닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 곡을 골랐어요.": [
+"No similar charts, so these are ones with a lot of this chart's (gray) main pattern: %s.",
+"似ている譜面がないため、この譜面(灰色)の主な傾向「%s」が多い譜面を選びました。",
+"没有相似谱面，因此选了本谱面（灰色）主要倾向“%s”较多的谱面。",
+"沒有相似譜面，因此選了本譜面（灰色）主要傾向「%s」較多的譜面。"
+],
+"친 곡": [
+"Played",
+"プレイ済み",
+"打过",
+"打過"
 ]
 }
