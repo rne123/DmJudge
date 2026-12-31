@@ -313,7 +313,7 @@ def by_jacket(g, d):
                 time.sleep(0.02)                 # 다음 곡을 치는 중일 수 있어 천천히 (이름은 급하지 않음)
             seen.add(p["song"])
             if float((a * j).mean()) > 0.985:
-                return p["song"]
+                return songs.home(p["song"])
         except Exception:
             continue
     return None
@@ -458,7 +458,7 @@ def song_of(name):
     """기록 파일 이름 → (곡, 버튼, 난이도). 이름이 확실하지 않거나 직접 저장한 기록이면 None"""
     import re
     m = re.match(_SONG, name[:-8]) if name.endswith("_raw.csv") else None
-    return (m["song"], m["btn"], m["lv"]) if m and "곡이름모름" not in m["song"] and not m["song"].startswith("확인필요_") else None
+    return (songs.home(m["song"]), m["btn"], m["lv"]) if m and "곡이름모름" not in m["song"] and not m["song"].startswith("확인필요_") else None
 
 
 def song_at(folder, start):
@@ -490,6 +490,8 @@ def list_songs(folder):
             elif t[:8] != m["day"]:                 # 파일의 시각이 바뀌었으면 날짜만
                 t = m["day"]
             nm, btn, lv = m["song"], m["btn"], m["lv"]
+            no = "확인필요_" if nm.startswith("확인필요_") else ""
+            nm = no + songs.home(nm[len(no):])
             w = [("%s-%s %s:%s" % (t[4:6], t[6:8], t[8:10], t[10:])).rstrip(" :")]              # 긴 곡 이름이 잘려도 구별되게 날짜부터
             bl = " ".join(([btn] if btn != "모드모름" else []) + ([lv] if lv not in ("결과못읽음", "난이도모름") else []))
             w += ([bl] if bl else []) + ["이름 모름" if "곡이름모름" in nm else nm]
@@ -715,8 +717,8 @@ def name_song(base, frame, cfg, button, when=None, ocr=ocr_windows, cover=None, 
 
 
 def _name(title):
-    n = songs.safe_filename(title)
-    return n[:60].rstrip() if len(n) > 60 else n
+    from . import lang
+    return songs.file_name(title, lang.cur)
 
 
 def _level(info, button):

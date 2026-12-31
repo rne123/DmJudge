@@ -14,7 +14,13 @@ import math
 import time
 
 
-ACQ = {"wait": 0, "t": 0.0}      # 새 화면을 기다리는 시간(ms, 0 = 안 기다림) / 마지막으로 답을 받은 시각(초)
+# 새 화면을 기다리는 시간(ms, 0 = 안 기다림) / 마지막으로 답을 받은 시각(초) / 화면을 받는 간격(초, 0 = 모두 받음) / 다음에 받을 시각
+ACQ = {"wait": 0, "t": 0.0, "gap": 0.0, "next": 0.0}
+
+
+def rate_gap(rate):
+    """[초당 캡처] → 화면을 받는 간격(초). 144는 나오는 화면을 모두"""
+    return 1.0 / rate if rate in (18, 36, 72) else 0.0
 
 
 def fix_dxcam():
@@ -38,6 +44,12 @@ def fix_dxcam():
             if hr < 0:
                 timeout = hr & 0xFFFFFFFF == 0x887A0027
                 raise comtypes.COMError(hr, "" if timeout else ctypes.FormatError(hr), (None,) * 5)
+            if ACQ["gap"] and info._obj.AccumulatedFrames:      # (0 = 마우스만 움직임)
+                late = ACQ["t"] - ACQ["next"]
+                if -ACQ["gap"] <= late < -0.002:                # 2ms = 화면이 나오는 시각의 흔들림
+                    self.ReleaseFrame()                         # 베끼기 전에 바로 돌려줌: 화면 복사도 노트 읽기도 안 함
+                    raise comtypes.COMError(0x887A0027 - (1 << 32), "", (None,) * 5)
+                ACQ["next"] = (ACQ["next"] if abs(late) < ACQ["gap"] else ACQ["t"]) + ACQ["gap"]      # 멈칫한 뒤에는 새로 셈
             return hr
         dxgi.IDXGIOutputDuplication.AcquireNextFrame = acquire
         done.append("acquire")
@@ -214,6 +226,7 @@ class Grabber:
                 now_ = time.perf_counter()
                 if self.full_req_t is None:
                     self.full_req_t = now_
+                ACQ["next"] = 0.0               # 부탁받은 전체 화면은 건너뛰지 않음 (그 뒤로 화면이 안 바뀔 수 있음)
                 try:
                     self.stage = "full"
                     if self.on_stage is not None:
@@ -535,6 +548,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     # 10ms마다는 돌아와서 전체 화면 부탁이나 끄라는 말이 왔는지 봄
     if can_wait:
         ACQ["wait"], grabber.wait = 10, True
+        ACQ["gap"] = rate_gap(cfg.get("cap_rate"))
     grabber.start()
     seq, skipped = 0, 0
     # 곡 끝 → 결과 화면 숫자 읽기: 노트(확실한 도달)가 100개 넘게 나온 뒤 1.5초 넘게 끊기면 0.4초마다 전체 화면 확인
@@ -641,6 +655,8 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                     fstext.known = False
                 elif cmd[0] == "relearn":              # 게임이 써 준 버튼과 레인 수가 달랐음
                     finder.forget()
+                elif cmd[0] == "rate":
+                    ACQ["gap"] = rate_gap(cmd[1]) if can_wait else 0.0
                 elif cmd[0] == "recsave":
                     rec["on"] = bool(cmd[1])
                 elif cmd[0] == "rcover":

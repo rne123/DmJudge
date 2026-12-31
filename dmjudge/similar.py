@@ -1,4 +1,4 @@
-"""닮은 곡: 채보 그래프(7축)가 이 곡과 가장 가깝고 상수가 조금 낮은 안 친 곡. 닮은 곡이 없으면 이 곡의 주성향이 강한 곡.
+"""닮은 곡: 채보 그래프(7축)에서 이 곡의 높은 축이 비슷한 안 친 곡 (상수 차이 2까지, 닮은 순서로). 닮은 곡이 없으면 이 곡의 주성향이 강한 곡.
 
 - 채보 자료는 EZ2PATTERN(https://ez2pattern.kr)의 공개 자료. 사용자가 [자료 받기]를 누를 때만 받아 이 PC에만 저장하고(chartdb_user.json),
   프로그램에는 넣지 않는다. 받기만 하고 사용자의 기록은 보내지 않는다.
@@ -18,8 +18,10 @@ AX_NAME = ("노트", "순간", "동치", "롱", "사이드", "16분 외", "연�
 SCALE = {"5B": (11.95, 4.541, 23.44, 223.1, 802.9, 25.8, 66.88),
          "6B": (10.38, 4.629, 20.65, 171.4, 808.8, 27.61, 59.83),
          "8B": (10.83, 4.36, 18.08, 227.8, 279.9, 23.85, 41.72)}
-EASIER = (0.2, 1.5)          # 상수가 이만큼 낮은 곡
+FLOOR = 1.1                  # 상수 차이가 이만큼까지인 곡 (쉬운 쪽, 어려운 쪽 모두)
+SHOW = 3                     # 한 줄에 보여 줄 곡 수: 윗줄은 상수가 같거나 높은 곡, 아랫줄은 낮은 곡
 NEAR_PCT = 5                 # 같은 버튼 아무 두 채보 차이의 아래 5% 안이면 닮은 것
+MORE_PCT = 10                # 닮은 곡이 있으면 이 안까지 이어서 보여 줌
 # 주성향: 그래프 축으로 찾을 수 있는 것(안 친 곡에서)과 우리 패턴 이름으로만 아는 것(친 곡에서)
 MAIN_AX = {"climax": "순간 밀도", "multi": "동시치기", "long": "롱노트", "side": "사이드", "jack": "연타"}
 MAIN_TAG = ("trill", "stair", "dstair", "drrr", "ddak", "stream", "pillstream", "pill", "burger", "laser")
@@ -50,21 +52,40 @@ def convert(raw):
     return out
 
 
+def names(raw):
+    """영어·일본어 게임에서 다르게 나오는 곡 이름 {우리 이름: [영어, 일본어]}"""
+    out = {}
+    for s in raw:
+        n = s.get("name") or {}
+        ko, en, ja = (str(n.get(k) or "") for k in ("ko-KR", "en-US", "ja-JP"))
+        if not s.get("isDeleted") and ko and en and (en != ko or (ja and ja != ko)):
+            out[ko] = [en, ja or en]
+    return out
+
+
 def fetch(get=None):
     """자료를 받아 저장. 안 되면 예외를 내고 지금 것은 그대로 둠. 반환: 채보 수"""
     global _DB
-    from . import update
-    rows = convert(json.loads((get or (lambda: update._get(URL, 40 * 1024 * 1024)))().decode("utf-8")))
+    from . import songs, update
+    raw = json.loads((get or (lambda: update._get(URL, 40 * 1024 * 1024)))().decode("utf-8"))
+    rows = convert(raw)
     old = load()
     if len(rows) < max(100, len(old["rows"]) * 0.9 if old else 0):      # 덜 받았거나 모양이 바뀐 자료로 덮지 않게
         raise ValueError("채보가 너무 적어요: %d" % len(rows))
-    update._save(path(), {"meta": {"source": "EZ2PATTERN https://ez2pattern.kr", "saved": time.strftime("%Y-%m-%d")}, "rows": rows})
-    _DB = None
+    update._save(path(), {"meta": {"source": "EZ2PATTERN https://ez2pattern.kr", "saved": time.strftime("%Y-%m-%d")}, "names": names(raw), "rows": rows})
+    _DB = songs._DB = None
     return len(rows)
 
 
+def dist(g, A):
+    """이 곡 g와 채보들 A의 그래프 차이. 둘 중 한쪽에서라도 높은 축일수록 크게 침: 높은 축이 비슷하면 낮은 축은 달라도 닮은 것이고,
+    이 곡에 없는 것이 두드러진 곡(예: 연타 곡)은 닮은 것이 아님"""
+    w = (np.maximum(A, g) / max(float(g.max()), 1e-9)) ** 2
+    return np.sqrt(((A - g) ** 2 * w).sum(1) / np.maximum(w.sum(1), 1e-9))
+
+
 def load():
-    """받아 둔 자료 {"rows", "G": 7축 배열, "saved", "cut": 버튼 → 닮음 기준}. 없으면 None"""
+    """받아 둔 자료 {"rows", "G": 7축 배열, "saved", "cut": 버튼 → (닮음 기준, 이어서 보여 줄 기준)}. 없으면 None"""
     global _DB
     if _DB is not None:
         return _DB
@@ -77,9 +98,8 @@ def load():
         for b in {r[3] for r in rows}:
             A = G[[i for i, r in enumerate(rows) if r[3] == b and r[4] == "SC"]]
             if len(A) > 20:
-                q = (A * A).sum(1)
-                D = np.sqrt(np.maximum(0.0, q[:, None] + q[None] - 2.0 * A @ A.T) / len(AX))
-                cut[b] = float(np.percentile(D[np.triu_indices(len(A), 1)], NEAR_PCT))
+                D = np.array([dist(a, A) for a in A])
+                cut[b] = tuple(float(x) for x in np.percentile(D[~np.eye(len(A), dtype=bool)], (NEAR_PCT, MORE_PCT)))
         _DB = {"rows": rows, "G": G, "saved": str(d["meta"]["saved"]), "cut": cut}
     except (OSError, ValueError, KeyError, TypeError, IndexError):
         return None
@@ -210,15 +230,18 @@ def find(rep, song, hist, folder):
     seen = played(folder)
     done = {(_fold(fl[k][0]), k[1], k[2]) for k in seen if k in fl}
     sc = d == "SC"                                   # 보통 난이도와 SC는 상수의 눈금이 조금 달라 섞지 않음
-    ok = lambda f: me[1] - EASIER[1] - 1e-6 <= f <= me[1] - EASIER[0] + 1e-6
+    ok = lambda f: abs(f - me[1]) <= FLOOR + 1e-6
     C = [i for i, r in enumerate(rows) if r[3] == b and (r[4] == "SC") == sc and ok(r[5]) and keys[i] not in done]
+    def two(I, f):                                   # 닮은 순서인 I를 두 줄로 나눠 앞에서부터
+        up = [f(i) >= me[1] - 1e-6 for i in I]
+        return [i for i, u in zip(I, up) if u][:SHOW] + [i for i, u in zip(I, up) if not u][:SHOW]
     pick = lambda I: [(rows[i][0], rows[i][4], rows[i][5], rows[i][2], G[i]) for i in I]
     out = {"why": None, "g": g, "name": me[0], "floor": me[1], "near": True, "main": None, "own": False, "rows": [], "saved": db["saved"]}
     if g is not None and C and b in db["cut"]:
-        D = np.sqrt(((G[C] - g) ** 2).mean(1))
-        o = [k for k in np.argsort(D, kind="stable")[:3] if D[k] <= db["cut"][b]]
-        if o:
-            out["rows"] = pick([C[k] for k in o])
+        D = dist(g, G[C])
+        o = [k for k in np.argsort(D, kind="stable") if D[k] <= db["cut"][b][1]]
+        if o and D[o[0]] <= db["cut"][b][0]:
+            out["rows"] = pick(two([C[k] for k in o], lambda i: rows[i][5]))
             return out
     # 닮은 곡이 없음: 이 곡에서 가장 두드러진 것으로
     out["near"] = False
@@ -239,7 +262,8 @@ def find(rep, song, hist, folder):
             from .coach import PAT_SHORT
             c = [(x[2].get(k, 0.0), x[0], x[1]) for x in own if x[0] != nm and (x[1] == "SC") == sc and (x[0], b, x[1]) in fl and ok(fl[(x[0], b, x[1])][1])]
             mid = float(np.median([x[2].get(k, 0.0) for x in own]))
-            c = sorted((x for x in c if x[0] > mid), key=lambda x: abs(x[0] - mine[k]))[:3]      # 비중이 이 곡과 가까운 순
+            c = sorted((x for x in c if x[0] > mid), key=lambda x: abs(x[0] - mine[k]))      # 비중이 이 곡과 가까운 순
+            c = two(c, lambda x: fl[(x[1], b, x[2])][1])
             if c:
                 R = []
                 for _, n_, d_ in c:
@@ -250,7 +274,8 @@ def find(rep, song, hist, folder):
                 return out
         elif C:
             a = AX.index(k)
-            o = [i for i in sorted(C, key=lambda i: ((G[i] - g) ** 2).sum()) if _rank(G[i, a], P[:, a]) >= 0.75][:3]      # 그 성향이 센 곡 가운데 그래프가 가까운 순
+            o = [C[j] for j in np.argsort(dist(g, G[C]), kind="stable") if _rank(G[C[j], a], P[:, a]) >= 0.75]      # 그 성향이 센 곡 가운데 그래프가 가까운 순
+            o = two(o, lambda i: rows[i][5])
             if o:
                 out.update(main=MAIN_AX[k], rows=pick(o))
                 return out

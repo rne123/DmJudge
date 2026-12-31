@@ -76,6 +76,7 @@ DEFAULTS = {
     "match_v": 5,
     "capture_bias_ms": 0.0,      # 캡처 지연 보정(고급)
     "chatter_ms": 25,
+    "cap_rate": 144,             # [초당 캡처]: 18·36·72 = 그만큼만 읽음, 144 = 나오는 화면을 모두 읽음
     "diag_8b": False,            # [진단용 화면 저장]: 인디케이터가 잘못 본 것 같은 순간의 기어 화면을 dumps 폴더에 저장 (기본 꺼짐)
     "record_save": True,         # [기록 저장]: 곡이 끝나면 결과 화면 PNG + 그 곡 _raw.csv를 자동 저장
     "record_dir": "",            # 비우면 프로그램 폴더의 '기록' 폴더

@@ -7553,12 +7553,6 @@
 "主要键型相同的谱面",
 "主要鍵型相同的譜面"
 ],
-"EZ2PATTERN의 채보 자료를 받으면 이 곡과 그래프가 닮은 조금 쉬운 곡을 보여 줘요.": [
-"Download chart data from EZ2PATTERN to see slightly easier charts with a similar graph.",
-"EZ2PATTERNの譜面データを受信すると、グラフが似ていて少し簡単な譜面を表示します。",
-"下载 EZ2PATTERN 的谱面数据后，会显示图形相似且稍简单的谱面。",
-"下載 EZ2PATTERN 的譜面資料後，會顯示圖形相似且稍簡單的譜面。"
-],
 "자료를 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.": [
 "Couldn't download the data. Check your internet connection and try again.",
 "データを受信できませんでした。インターネット接続を確認してもう一度押してください。",
@@ -7588,24 +7582,6 @@
 "似ている譜面も、主な傾向が同じ譜面も見つかりませんでした。",
 "没有找到相似谱面，也没有找到主要键型相同的谱面。",
 "沒有找到相似譜面，也沒有找到主要鍵型相同的譜面。"
-],
-"이 곡(회색)과 그래프가 닮고 상수가 조금 낮은 안 친 곡이에요.": [
-"Charts you haven't played, with a graph similar to this one (gray) and a slightly lower constant.",
-"この譜面(灰色)とグラフが似ていて、定数が少し低い未プレイの譜面です。",
-"这些是你还没打过的谱面，图形与本谱面（灰色）相似，定数稍低。",
-"這些是你還沒打過的譜面，圖形與本譜面（灰色）相似，定數稍低。"
-],
-"닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 조금 쉬운 곡을 친 곡에서 골랐어요.": [
-"No similar charts, so these are slightly easier ones you've played with a lot of this chart's (gray) main pattern: %s.",
-"似ている譜面がないため、この譜面(灰色)の主な傾向「%s」が多く、少し簡単な譜面をプレイ済みから選びました。",
-"没有相似谱面，因此从打过的谱面中选了稍简单、且本谱面（灰色）的主要键型“%s”较多的谱面。",
-"沒有相似譜面，因此從打過的譜面中選了稍簡單、且本譜面（灰色）的主要鍵型「%s」較多的譜面。"
-],
-"닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 조금 쉬운 안 친 곡을 골랐어요.": [
-"No similar charts, so these are slightly easier ones you haven't played with a lot of this chart's (gray) main pattern: %s.",
-"似ている譜面がないため、この譜面(灰色)の主な傾向「%s」が多く、少し簡単な未プレイの譜面を選びました。",
-"没有相似谱面，因此选了没打过、稍简单、且本谱面（灰色）的主要键型“%s”较多的谱面。",
-"沒有相似譜面，因此選了沒打過、稍簡單、且本譜面（灰色）的主要鍵型「%s」較多的譜面。"
 ],
 "새 자료를 받지 못해서 받아 둔 자료로 보여 드려요.": [
 "Couldn't download new data, so the saved data is shown.",
@@ -7672,5 +7648,77 @@
 "同時押し",
 "多押",
 "多押"
+],
+"초당 캡처": [
+"Captures per second",
+"毎秒キャプチャ数",
+"每秒捕获次数",
+"每秒擷取次數"
+],
+"18 (권장하지 않음)": [
+"18 (not recommended)",
+"18 (非推奨)",
+"18 (不推荐)",
+"18 (不建議)"
+],
+"1초에 게임 화면을 몇 번 읽을지 골라요. 줄이면 PC 부담이 줄지만 노트를 더 놓쳐요. 게임이 끊길 때만 낮춰 보세요.\n\n144: 나오는 화면을 모두 읽어요. 가장 정확해요.\n\n72: 화면 읽는 CPU를 약 40% 덜 써요. 놓치는 노트 0.8% → 1.4%\n\n36: 화면 읽는 CPU를 약 55% 덜 써요. 놓치는 노트 0.8% → 2.6%\n\n18 (권장하지 않음): 화면 읽는 CPU를 약 65% 덜 써요. 놓치는 노트 0.8% → 4.8%. 동그란 노트는 끊기지 않아도 10개 중 1개쯤 놓치고, 9배속보다 빠르면 하나도 못 읽을 수 있어요.\n\n144와 견준 값이에요. 놓치는 노트는 화면이 자주 끊기는 상황을 흉내 내어 쟀어요. PC마다 달라요.": [
+"Choose how many times per second DmJudge reads the game screen. Lower values are lighter on your PC but miss more notes. Lower it only if the game stutters.\n\n144: Reads every frame shown. Most accurate.\n\n72: Uses about 40% less CPU for screen reading. Missed notes 0.8% → 1.4%\n\n36: Uses about 55% less CPU for screen reading. Missed notes 0.8% → 2.6%\n\n18 (not recommended): Uses about 65% less CPU for screen reading. Missed notes 0.8% → 4.8%. Misses about 1 in 10 round notes even without stutter, and may read no notes at all above note speed 9.\n\nCompared with 144. Missed notes were measured in a simulation with frequent stutter. Results vary by PC.",
+"ゲーム画面を1秒に何回読み取るかを選びます。減らすとPCの負担は軽くなりますが、ノーツの見落としが増えます。ゲームがカクつくときだけ下げてみてください。\n\n144: 表示される画面をすべて読み取ります。最も正確です。\n\n72: 画面の読み取りに使うCPUが約40%減ります。ノーツの見落とし 0.8% → 1.4%\n\n36: 画面の読み取りに使うCPUが約55%減ります。ノーツの見落とし 0.8% → 2.6%\n\n18 (非推奨): 画面の読み取りに使うCPUが約65%減ります。ノーツの見落とし 0.8% → 4.8%。丸いノーツはカクつかなくても10個に1個ほど見落とし、ノーツ速度が9を超えるとまったく読み取れないことがあります。\n\n144と比べた値です。見落としは、画面が頻繁にカクつく状況を再現して測りました。PCによって変わります。",
+"选择每秒读取几次游戏画面。次数越少，电脑负担越轻，但漏读的音符会增多。只在游戏卡顿时才调低。\n\n144: 读取显示的每一帧。最准确。\n\n72: 读取画面所用的 CPU 减少约 40%。漏读音符 0.8% → 1.4%\n\n36: 读取画面所用的 CPU 减少约 55%。漏读音符 0.8% → 2.6%\n\n18 (不推荐): 读取画面所用的 CPU 减少约 65%。漏读音符 0.8% → 4.8%。圆形音符即使不卡顿，也大约每 10 个漏读 1 个；流速超过 9 时可能完全读不到音符。\n\n以上是与 144 相比的数值。漏读率是在模拟画面频繁卡顿的情况下测得的。因电脑而异。",
+"選擇每秒讀取幾次遊戲畫面。次數越少，電腦負擔越輕，但漏讀的音符會增多。只在遊戲卡頓時才調低。\n\n144: 讀取顯示的每一幀。最準確。\n\n72: 讀取畫面所用的 CPU 減少約 40%。漏讀音符 0.8% → 1.4%\n\n36: 讀取畫面所用的 CPU 減少約 55%。漏讀音符 0.8% → 2.6%\n\n18 (不建議): 讀取畫面所用的 CPU 減少約 65%。漏讀音符 0.8% → 4.8%。圓形音符即使不卡頓，也大約每 10 個漏讀 1 個；流速超過 9 時可能完全讀不到音符。\n\n以上是與 144 相比的數值。漏讀率是在模擬畫面頻繁卡頓的情況下測得的。因電腦而異。"
+],
+"곡 이름 %d개를 받았어요.": [
+"Downloaded %s song titles.",
+"曲名を%s件受信しました。",
+"已下载 %s 个歌曲名。",
+"已下載 %s 個歌曲名。"
+],
+"곡 이름 받기": [
+"Get song titles",
+"曲名を取得",
+"下载歌曲名",
+"下載歌曲名"
+],
+"게임을 외국어로 하면 받아 주세요. 그 언어의 곡 이름을 알아보고 보여 줘요. (EZ2PATTERN)": [
+"Get this if your game is not in Korean, so DmJudge can recognize and show titles in that language. (EZ2PATTERN)",
+"ゲームを韓国語以外で遊ぶ場合は取得してください。その言語の曲名を認識して表示します。(EZ2PATTERN)",
+"如果游戏不是韩语，请下载。之后可识别并显示游戏中的英文歌曲名。(EZ2PATTERN)",
+"如果遊戲不是韓語，請下載。之後可辨識並顯示遊戲中的英文歌曲名。(EZ2PATTERN)"
+],
+"EZ2PATTERN의 채보 자료를 받으면 이 곡과 그래프가 닮은 곡을 보여 줘요.": [
+"Download chart data from EZ2PATTERN to see charts with a similar graph.",
+"EZ2PATTERNの譜面データを受信すると、グラフが似ている譜面を表示します。",
+"下载 EZ2PATTERN 的谱面数据后，会显示图形相似的谱面。",
+"下載 EZ2PATTERN 的譜面資料後，會顯示圖形相似的譜面。"
+],
+"닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 곡을 친 곡에서 골랐어요.": [
+"No similar charts, so these are ones you've played with a lot of this chart's (gray) main pattern: %s.",
+"似ている譜面がないため、この譜面(灰色)の主な傾向「%s」が多い譜面をプレイ済みから選びました。",
+"没有相似谱面，因此从打过的谱面中选了本谱面（灰色）主要倾向“%s”较多的谱面。",
+"沒有相似譜面，因此從打過的譜面中選了本譜面（灰色）主要傾向「%s」較多的譜面。"
+],
+"닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 안 친 곡을 골랐어요.": [
+"No similar charts, so these are ones you haven't played with a lot of this chart's (gray) main pattern: %s.",
+"似ている譜面がないため、この譜面(灰色)の主な傾向「%s」が多い未プレイの譜面を選びました。",
+"没有相似谱面，因此选了没打过、且本谱面（灰色）主要倾向“%s”较多的谱面。",
+"沒有相似譜面，因此選了沒打過、且本譜面（灰色）主要傾向「%s」較多的譜面。"
+],
+"이 곡(회색)과 그래프의 높은 쪽이 닮은 안 친 곡이에요. 줄마다 닮은 순서예요.": [
+"Charts you haven't played whose highest graph values are close to this one (gray). Each row: most similar first.",
+"この譜面(灰色)とグラフの高い部分が似ている、未プレイの譜面です。各行、似ている順です。",
+"这些是你还没打过的谱面，图形中较高的部分与本谱面（灰色）相似，每行按相似度排列。",
+"這些是你還沒打過的譜面，圖形中較高的部分與本譜面（灰色）相似，每行按相似度排列。"
+],
+"상수가 같거나 높은 곡 (이 곡 %.1f)": [
+"Same or higher constant (this chart: %s)",
+"定数が同じか高い譜面 (この譜面 %s)",
+"定数相同或更高的谱面（本谱面 %s）",
+"定數相同或更高的譜面（本譜面 %s）"
+],
+"상수가 낮은 곡 (이 곡 %.1f)": [
+"Lower constant (this chart: %s)",
+"定数が低い譜面 (この譜面 %s)",
+"定数更低的谱面（本谱面 %s）",
+"定數更低的譜面（本譜面 %s）"
 ]
 }

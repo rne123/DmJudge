@@ -540,6 +540,7 @@ def main():
     REC_FAIL = "방금 곡의 기록을 저장하지 못했어요. [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요."
     CAP_FAIL = "게임 화면을 못 받고 있어요. 저절로 다시 연결하는 중이에요. 이 글이 계속 보이면 디맥냥이를 껐다 켜 주세요."
     rec_sent = [bool(cfg.get("record_save"))]
+    rate_sent = [cfg.get("cap_rate")]
     cover_sent = [None, 0.0]
     cap_stage = ["", 0.0]   # 결과 화면용 전체 캡처 단계 (full = dxcam 전체, gdi = GDI) 와 그 시각
                             # (마지막으로 캡처에 알린 분석기 창 위치, 알린 시각)
@@ -951,6 +952,12 @@ def main():
                 if rc != cover_sent[0]:
                     cover_sent[0] = rc
                     cmd_q.put(("rcover", rc))
+            except Exception:
+                pass
+        if cfg.get("cap_rate") != rate_sent[0]:              # [초당 캡처]를 바꾼 것도
+            rate_sent[0] = cfg.get("cap_rate")
+            try:
+                cmd_q.put(("rate", rate_sent[0]))
             except Exception:
                 pass
         if bool(cfg.get("record_save")) != rec_sent[0]:      # [기록 저장] 켜고 끈 것을 캡처 프로세스에 알림

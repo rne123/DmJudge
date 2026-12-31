@@ -39,6 +39,52 @@ def _cut_feat(s):
     return c if c != t and len(norm(c)) >= 4 else None
 
 
+def names():
+    """받아 둔 외국어 곡 이름 {우리 이름: [영어, 일본어]}. 안 받았으면 {} ([설정]의 Language에서 받음)"""
+    from . import similar
+    try:
+        with open(similar.path(), encoding="utf-8") as f:
+            return {str(k): [str(v[0]), str(v[1])] for k, v in (json.load(f).get("names") or {}).items()}
+    except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
+        return {}
+
+
+_FILE = None      # (_DB, {우리 이름: (영어, 일본어)}, {외국어 이름: 우리 이름}) 모두 파일 이름에 쓰는 꼴
+
+
+def _files():
+    """파일 이름에 쓸 외국어 이름. 다른 곡과 겹치는 이름은 뺌: 파일 이름만 보고 어느 곡인지 되찾을 수 있어야 함"""
+    global _FILE
+    db = load()
+    if _FILE is None or _FILE[0] is not db:
+        f = lambda x: safe_filename(x)[:60].rstrip()
+        al = {_full(k): v for k, v in names().items()}
+        own, who = {f(s["name"]).casefold() for s in db}, {}
+        for s in db:
+            for x in al.get(_full(s["name"]), ()):
+                who.setdefault(f(x).casefold(), set()).add(f(s["name"]))
+        back = {k: min(v) for k, v in who.items() if len(v) == 1 and k and k not in own}
+        out = {}
+        for s in db:
+            v = al.get(_full(s["name"]))
+            if v:
+                out[f(s["name"])] = tuple(f(x) if f(x).casefold() in back else f(s["name"]) for x in v)
+        _FILE = db, out, back
+    return _FILE
+
+
+def file_name(name, lang):
+    """곡 이름 → 기록 파일에 쓸 이름 (고른 언어로, 이름을 받아 두었을 때만)"""
+    n = safe_filename(name)[:60].rstrip()
+    v = _files()[1].get(n) if lang != "ko" else None
+    return v[lang == "ja"] if v else n
+
+
+def home(name):
+    """기록 파일에 적힌 곡 이름 → 우리 이름 (외국어로 저장한 것도 같은 곡으로)"""
+    return _files()[2].get(name.casefold(), name)
+
+
 def load():
     """[{id, name, composer, dlc, p, n(정규화 제목), nc(정규화 작곡가)}]"""
     global _DB
@@ -54,6 +100,9 @@ def load():
                 break
         except (OSError, ValueError, KeyError, TypeError):
             out = []
+    al = {_full(k): v for k, v in names().items()}
+    for s in out:                                     # 외국어로 켠 게임에 나오는 이름들 (정규화)
+        s["alt"] = sorted({norm(x) for x in al.get(_full(s["name"]), ())} - {"", s["n"]})
     _DB = out
     return _DB
 
@@ -146,7 +195,7 @@ def match(title, composer=None, button=None, diff=None, top=3):
             pb = s["p"].get(button)
             if not pb or (diff and diff not in pb):
                 continue
-        sc = _score(q, s["n"])
+        sc = max(_score(q, n) for n in [s["n"]] + s["alt"])
         if q2 and q2 != q and "feat" in s["name"].lower():       # 꼬리를 떼고 견주는 것은 원래 제목에 feat.이 있는 곡만
             sc = max(sc, _score(q2, s["n"]))
         res.append((s, sc))

@@ -75,8 +75,20 @@ def use(name):
                 _exact[ko] = v[i]
                 if "%%" in ko:
                     _exact[ko.replace("%%", "%")] = v[i]
+        for ko, v in d.items():                # 말풍선은 문단마다 따로 그림: 여러 문단인 글은 문단 하나하나도 찾을 수 있게
+            p, q = ko.split("\n\n"), v[i].split("\n\n")
+            if len(p) == len(q) > 1 and ko in _exact:
+                for x, y in zip(p, q):
+                    x, y = (x[2:], y[2:]) if x[:2] == y[:2] == "# " else (x, y)
+                    if x and y:
+                        _exact.setdefault(x, y)
         _forms.sort(key=lambda x: -x[0])       # 글자가 많이 맞는 틀부터
         _heads.extend(sorted((k for k in _exact if len(k) > 1), key=len, reverse=True))
+        from . import songs                    # 곡 이름: 받아 둔 그 언어 이름으로 (중국어판 게임은 영어 이름). 이어 붙인 글에서는 찾지 않게 _heads 뒤에
+        for ko, v in songs.names().items():
+            for k in (ko, songs.safe_filename(ko)):
+                if _HAN.search(k):
+                    _exact.setdefault(k, v[1 if name == "ja" else 0])
         cur = name
         _install()
     return cur

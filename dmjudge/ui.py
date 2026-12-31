@@ -706,6 +706,33 @@ class App(GraphDraw):
             self._remake(lambda: lang.use(name))
             self.root.title(self._win_title)
 
+    def on_names(self):
+        """[곡 이름 받기]: 누를 때만 EZ2PATTERN에서 받아 이 PC에만 저장"""
+        if getattr(self, "_names_job", False):
+            return
+        self._names_job, box = True, []
+        say = lambda s: self.lbl_names.winfo_exists() and self.lbl_names.configure(text=s)
+        say("자료를 받는 중이에요…")
+
+        def work():
+            from . import similar, songs
+            try:
+                similar.fetch()
+                box.append(len(songs.names()))
+            except Exception:
+                C.log_error("곡 이름 받기")
+                box.append(0)
+
+        def wait():
+            if not box:
+                return self.root.after(100, wait)
+            self._names_job = False
+            if box[0] and lang.cur != "ko":
+                self._remake(lambda: lang.use(lang.cur))
+            say("곡 이름 %d개를 받았어요." % box[0] if box[0] else "자료를 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.")
+        threading.Thread(target=work, daemon=True).start()
+        wait()
+
     def _remake(self, change):
         """창 안을 새 색·언어로 다시 만듦 (설정·기록은 그대로). 따로 떠 있는 창은 다음에 열 때부터"""
         self.ctrl.save_cfg()
@@ -1772,10 +1799,22 @@ class App(GraphDraw):
         self._wide_job = None
         self._paint_wide()
 
+    RATE_TIP = ("1초에 게임 화면을 몇 번 읽을지 골라요. 줄이면 PC 부담이 줄지만 노트를 더 놓쳐요. 게임이 끊길 때만 낮춰 보세요.\n\n"
+                "144: 나오는 화면을 모두 읽어요. 가장 정확해요.\n\n"
+                "72: 화면 읽는 CPU를 약 40% 덜 써요. 놓치는 노트 0.8% → 1.4%\n\n"
+                "36: 화면 읽는 CPU를 약 55% 덜 써요. 놓치는 노트 0.8% → 2.6%\n\n"
+                "18 (권장하지 않음): 화면 읽는 CPU를 약 65% 덜 써요. 놓치는 노트 0.8% → 4.8%. 동그란 노트는 끊기지 않아도 10개 중 1개쯤 놓치고, 9배속보다 빠르면 하나도 못 읽을 수 있어요.\n\n"
+                "144와 견준 값이에요. 놓치는 노트는 화면이 자주 끊기는 상황을 흉내 내어 쟀어요. PC마다 달라요.")
+
     def _build_win(self, t):
         b = self._card(t, "창과 기록")
         self.var_alpha = tk.IntVar(value=int(round(float(self.cfg["ui"].get("alpha", 0.92)) * 100)))
         self._spin(self._row(b, "창 투명도 %"), self.var_alpha, 40, 100, 5, "%.0f", self.on_alpha, 5).pack(side="left")
+        r = self._row(b, "초당 캡처")
+        v = self.var_rate = tk.IntVar(value=self.cfg.get("cap_rate") if self.cfg.get("cap_rate") in (18, 36, 72) else 144)
+        for n, txt in ((18, "18 (권장하지 않음)"), (36, "36"), (72, "72"), (144, "144")):
+            tk.Radiobutton(r, text=txt, value=n, variable=v, command=self.on_rate, **look.toggle_kw(r, True)).pack(side="left", padx=(0, 6))
+        self._q(r, "초당 캡처", self.RATE_TIP).pack(side="left")
         self.var_top = tk.IntVar(value=1 if self.cfg["ui"].get("topmost", not self.obs_edition) else 0)
         self._sw(b, "디맥냥이 창을 항상 위에", self.var_top, self.on_topmost)
         self.var_focus = tk.IntVar(value=1 if self.cfg.get("focus_only", True) else 0)
@@ -1811,6 +1850,14 @@ class App(GraphDraw):
         for k, name in lang.NAMES.items():
             tk.Radiobutton(b, text=" " + name, value=k, variable=v, command=lambda: self.on_lang(v.get()),
                            **dict(look.toggle_kw(b, True), font=(FONT, 10))).pack(anchor="w", pady=3)
+        r = self._row(b, "")
+        self.btn_names = self._btn(r, "곡 이름 받기", self.on_names)
+        self.btn_names.pack(side="left")
+        self.lbl_names = r.say
+        from . import songs
+        r.say.configure(text="게임을 외국어로 하면 받아 주세요. 그 언어의 곡 이름을 알아보고 보여 줘요. (EZ2PATTERN)")
+        if lang.cur != "ko" and not songs.names():
+            r.say.configure(fg=pal.OKC)                       # 외국어로 바꿨는데 아직 안 받음: 지금 할 일
         self._btn(b, "번역 안내", lambda: self._help("번역 안내", "\n\n".join((
                   "번역 안내", "번역은 100% AI가 했어요. 잘못 번역된 곳이 있을 수 있어요.",)))).pack(anchor="w", pady=(8, 0))
 
@@ -2312,6 +2359,10 @@ class App(GraphDraw):
             self.root.attributes("-topmost", on)
         except Exception:
             pass
+        self.ctrl.save_cfg()
+
+    def on_rate(self):
+        self.cfg["cap_rate"] = self.var_rate.get()
         self.ctrl.save_cfg()
 
     def on_gear_pos(self):
@@ -3601,7 +3652,7 @@ class App(GraphDraw):
     def _show_status(self, mode):
         """위쪽 상태 한 줄(점 색 + 짧은 글)과 아래쪽 알림 글"""
         st, warn = self.status, ""
-        if 0 < st["fps"] < 55:
+        if 0 < st["fps"] < min(55, 0.7 * (self.cfg.get("cap_rate") or 144)):
             warn = "화면 캡처가 느려요 (초당 %.0f장)" % st["fps"]
         else:
             # 캡처 스레드가 시각을 따로 찍으므로 분석이 느려도 시각은 정확. 게임이 화면 주사율보다 빠르게 그리면 건너뛰는 건 정상.
@@ -4632,13 +4683,13 @@ class CoachWindow:
             if sim is not None:
                 has = sim["why"] is None
                 ttl.configure(text=T("닮은 곡" if not has or sim["near"] or not sim["rows"] else "주성향이 같은 곡"))
-                s = {"nodb": "EZ2PATTERN의 채보 자료를 받으면 이 곡과 그래프가 닮은 조금 쉬운 곡을 보여 줘요.", "net": "자료를 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.",
+                s = {"nodb": "EZ2PATTERN의 채보 자료를 받으면 이 곡과 그래프가 닮은 곡을 보여 줘요.", "net": "자료를 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.",
                      "noname": "이 곡의 이름을 몰라서 찾지 못했어요.", "nofloor": "이 채보의 상수를 몰라서 찾지 못했어요.",
                      "error": "닮은 곡을 찾지 못했어요."}.get(sim["why"])
                 if has:
-                    s = ("이 곡(회색)과 그래프가 닮고 상수가 조금 낮은 안 친 곡이에요." if sim["near"] else "닮은 곡도, 주성향이 같은 곡도 못 찾았어요." if not sim["rows"]
-                         else ("닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 조금 쉬운 곡을 친 곡에서 골랐어요." if sim["own"]
-                               else "닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 조금 쉬운 안 친 곡을 골랐어요.") % sim["main"])
+                    s = ("이 곡(회색)과 그래프의 높은 쪽이 닮은 안 친 곡이에요. 줄마다 닮은 순서예요." if sim["near"] else "닮은 곡도, 주성향이 같은 곡도 못 찾았어요." if not sim["rows"]
+                         else ("닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 곡을 친 곡에서 골랐어요." if sim["own"]
+                               else "닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 안 친 곡을 골랐어요.") % sim["main"])
                 if sim.get("fail"):
                     s = "새 자료를 받지 못해서 받아 둔 자료로 보여 드려요."
                 cap.configure(text=T("자료를 받는 중이에요…" if self._sim_job else s))
@@ -4666,15 +4717,25 @@ class CoachWindow:
                 cv.create_text(x1 + 8, y + 9, text="+%.0f%%" % ((p - 1.0) * 100), anchor="w", fill=pal.FG, font=(FONT, 9, "bold"))
                 cv.create_text(W - 4, y + 9, text=T("%d곡" % n), anchor="e", fill=pal.DIM, font=(FONT, 8))
 
+        def sim_lines(m):
+            """[(높은 쪽인가, 그 줄의 곡들)] 곡이 있는 줄만"""
+            up = [r[2] >= m["floor"] - 1e-6 for r in m["rows"]]
+            return [(u, rs) for u in (True, False) for rs in [[r for r, v in zip(m["rows"], up) if v == u]] if rs]
+
         def draw_sim(m, W):
-            """그래프를 겹쳐서: 이 곡은 회색, 닮은 곡은 색"""
+            """그래프를 겹쳐서: 이 곡은 회색, 닮은 곡은 색. 윗줄은 상수가 같거나 높은 곡, 아랫줄은 낮은 곡"""
             from .similar import AX_NAME
             w, R = W / 3.0, 58
-            for c, (nm, d, f, bpm, g) in enumerate(m["rows"]):
-                x, y = w * c + w / 2, 122
+            L = sim_lines(m)
+            for q, (up, rs) in enumerate(L):
+                cv.create_text(4, q * 244 + 12, text=T(("상수가 같거나 높은 곡 (이 곡 %.1f)" if up else "상수가 낮은 곡 (이 곡 %.1f)") % m["floor"]), anchor="w", fill=pal.FG, font=(FONT, 9))
+            for q, c, (nm, d, f, bpm, g) in [(q, c, r) for q, (_, rs) in enumerate(L) for c, r in enumerate(rs)]:
+                Y = q * 244 + 26
+                nm = nm if self.ko else lang.tr(nm)          # 자르기 전에 그 언어 이름으로
+                x, y = w * c + w / 2, Y + 122
                 at = lambda k, r: (x + R * r * math.sin(2 * math.pi * k / 7), y - R * r * math.cos(2 * math.pi * k / 7))
-                cv.create_text(x, 10, text=nm if len(nm) <= 22 else nm[:21] + "…", fill=pal.FG, font=(FONT, 9, "bold"))
-                cv.create_text(x, 28, text="%s %.1f" % (d, f) + (" · BPM %g" % bpm if bpm else ""), fill=pal.DIM, font=(FONT, 8))
+                cv.create_text(x, Y + 10, text=nm if len(nm) <= 22 else nm[:21] + "…", fill=pal.FG, font=(FONT, 9, "bold"))
+                cv.create_text(x, Y + 28, text="%s %.1f" % (d, f) + (" · BPM %g" % bpm if bpm else ""), fill=pal.DIM, font=(FONT, 8))
                 if g is None:
                     cv.create_text(x, y, text=T("그래프 자료 없음"), fill=pal.DIM, font=(FONT, 8))
                     continue
@@ -4687,7 +4748,7 @@ class CoachWindow:
                 for v, col in ((m["g"], pal.DIM), (g, pal.OKC)):
                     if v is not None:
                         cv.create_polygon([at(k, v[k] / top) for k in range(7)], outline=col, fill="", width=2)
-            cv.create_text(W - 4, 222, text=T("채보 자료: EZ2PATTERN (ez2pattern.kr) · %s에 받음" % m["saved"]), anchor="e", fill=pal.DIM, font=(FONT, 8))
+            cv.create_text(W - 4, len(L) * 244 + 8, text=T("채보 자료: EZ2PATTERN (ez2pattern.kr) · %s에 받음" % m["saved"]), anchor="e", fill=pal.DIM, font=(FONT, 8))
 
         def draw(e=None):
             W = cv.winfo_width()
@@ -4696,7 +4757,7 @@ class CoachWindow:
                 return
             if "sim" in self.bars[self.bar_i]:
                 m = self.bars[self.bar_i]["sim"]
-                full = 234 if m.get("rows") else 10
+                full = len(sim_lines(m)) * 244 + 20 if m.get("rows") else 10
                 if int(cv["height"]) != full:
                     cv.configure(height=full)
                 return draw_sim(m, W) if m.get("rows") else None
