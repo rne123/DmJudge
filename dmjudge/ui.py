@@ -1,6 +1,7 @@
 """오버레이 창 (tkinter)."""
 from __future__ import annotations
 
+import math
 import os
 import threading
 import time
@@ -3186,7 +3187,7 @@ class App(GraphDraw):
         make = make or SongView(songs[0], cfg).report
         CoachWindow(self, make=make, cfg=cfg, title="%s (%s)" % (w[-1], w[0]) if len(w) > 1 else w[0],
                     replay=lambda: replay.open_song(self, songs[0], cfg, name.replace("_raw.csv", ""), make),
-                    at=(songs[0]["start"], record.when_of(os.path.join(record.record_dir(self.cfg), name))))
+                    at=(songs[0]["start"], record.when_of(os.path.join(record.record_dir(self.cfg), name))), song=record.song_of(name))
 
     def on_delete(self):
         w = getattr(self, "_del_win", None)
@@ -4373,8 +4374,8 @@ class RecordViewer(GraphDraw):
 class CoachWindow:
     """오답노트 창: 첫 화면은 무엇을 · 어디서 · 이렇게 고치기만, [숫자까지 자세히 보기]를 누르면 수치와 표까지"""
 
-    def __init__(self, app, make=None, cfg=None, title=None, replay=None, at=None):
-        """at: 전에 친 곡이면 (곡 시작, 저장한 때) — 쌓인 기록 전부로 찾은 내 습관도 보여 줌.
+    def __init__(self, app, make=None, cfg=None, title=None, replay=None, at=None, song=None):
+        """song: 기록 파일 이름에서 안 (곡, 버튼, 난이도) — 닮은 곡 찾기용. at: 전에 친 곡이면 (곡 시작, 저장한 때) — 쌓인 기록 전부로 찾은 내 습관도 보여 줌.
         replay: 이 곡 리플레이를 여는 함수 (방금 친 곡이면 없음 → 만들 때 잡아 둔 것으로).
         make: 보고서를 만드는 함수 (없으면 측정 중인 세션의 마지막 곡). 계산은 별도 스레드에서 해서 창이 멈추지 않는다"""
         from . import coach
@@ -4382,12 +4383,13 @@ class CoachWindow:
         self.coach = coach
         self.cfg = cfg or app.cfg
         self.make = make
-        self.replay, self.at = replay, at
+        self.replay, self.at, self.song = replay, at, song
         title = title or ("방금 친 곡" if make is None else "불러온 곡")
         self.lines = [("p", lang.tr("오답노트를 만들고 있어요…"))]
         self._got = None                     # 계산이 끝나면 보여 줄 글
         self._raw, self.ko = None, False     # 번역하기 전 글, [원문 보기]를 눌렀나
         self.bars, self.bar_i = [], None     # 패턴 막대그래프 자료, 보고 있는 것
+        self._sim_job = False                # 채보 자료를 받는 중
 
         top = self.top = tk.Toplevel(app.root)
         top.title("오답노트 - " + title)
@@ -4468,6 +4470,9 @@ class CoachWindow:
                     self.bars = coach.pattern_bars(rep, self._hist())
                 except Exception:
                     C.log_error("패턴 막대그래프")
+                self._rep, self._st = rep, None if self.make is not None else st
+                if self.make is None or self.at:             # 곡을 모르는 [기록 불러오기]에는 안 붙임
+                    self.bars.append({"sim": self._similar()})
             if not rep:
                 self.replay = None
             kw = dict(trend=trend, title=title)
@@ -4477,6 +4482,49 @@ class CoachWindow:
             C.log_error("오답노트 창")
             self.replay = None
             self._got = (coach_lang.lines([("h", "오답노트"), ("p", "분석하지 못했어요: %r" % (ex,))]),) * 2
+
+    def _similar(self):
+        """닮은 곡 찾기 (별도 스레드에서)"""
+        from . import record, similar
+        try:
+            folder = record.record_dir(self.app.cfg)
+            if self.song is None and self._st is not None:
+                self.song = record.song_at(folder, self._st)
+            return similar.find(self._rep, self.song, self._hist(), folder)
+        except Exception:
+            C.log_error("닮은 곡")
+            return {"why": "error"}
+
+    def on_charts(self):
+        """[자료 받기]: 누를 때만 EZ2PATTERN의 채보 자료를 받음"""
+        if self._sim_job:
+            return
+        self._sim_job, box = True, {}
+
+        def work():
+            from . import similar
+            try:
+                similar.fetch()
+                box["r"] = self._similar()
+            except Exception as ex:
+                C.log_error("채보 자료 받기")
+                box["r"] = {"why": "net", "ex": "%s" % type(ex).__name__}
+
+        def wait():
+            if not self.top.winfo_exists():
+                return
+            if "r" not in box:
+                return self.top.after(100, wait)
+            self._sim_job = False
+            old = self.bars[-1]["sim"]
+            if box["r"]["why"] == "net" and old["why"] != "nodb":      # 갱신하다 안 되면 보던 것은 그대로
+                box["r"] = dict(old, fail=True)
+            self.bars[-1]["sim"] = box["r"]
+            if not self.src_on:
+                self._draw_view()
+        threading.Thread(target=work, daemon=True).start()
+        self._draw_view()
+        wait()
 
     def _wait(self):
         if not self.top.winfo_exists():
@@ -4563,14 +4611,15 @@ class CoachWindow:
             self.tx.yview(getattr(self, "_back", "1.0"))
 
     def _put_bars(self):
-        """맨 위에 '많이 나가는 패턴' 막대그래프 (글과 같이 스크롤됨. 글을 새로 쓰면 지워지므로 그때마다 새로 만듦)"""
+        """맨 위에 막대그래프: 이 곡에서 많이 나가는 패턴 / 누적 약점 (글과 같이 스크롤됨. 글을 새로 쓰면 지워지므로 그때마다 새로 만듦)"""
         tx, bg, T = self.tx, pal.FIELD, lang.Raw if self.ko else str
         if self.bar_i is None:
             self.bar_i = 0                                   # 처음에는 이 곡
         fr = tk.Frame(tx, bg=bg)
         hd = tk.Frame(fr, bg=bg)
         hd.pack(fill="x")
-        tk.Label(hd, text=T("많이 나가는 패턴"), bg=bg, fg=pal.OKC, font=(FONT, 12, "bold")).pack(side="left")
+        ttl = tk.Label(hd, bg=bg, fg=pal.OKC, font=(FONT, 12, "bold"))
+        ttl.pack(side="left")
         cv = tk.Canvas(fr, bg=bg, highlightthickness=0, height=10)
         btns = []
 
@@ -4578,15 +4627,87 @@ class CoachWindow:
             self.bar_i = i
             for k, b in enumerate(btns):
                 b.configure(bg=pal.OKC if k == i else pal.BTN, fg=pal.INK if k == i else pal.FG)
+            weak, sim = "weak" in self.bars[i], self.bars[i].get("sim")
+            get.pack_forget()
+            if sim is not None:
+                has = sim["why"] is None
+                ttl.configure(text=T("닮은 곡" if not has or sim["near"] or not sim["rows"] else "주성향이 같은 곡"))
+                s = {"nodb": "EZ2PATTERN의 채보 자료를 받으면 이 곡과 그래프가 닮은 조금 쉬운 곡을 보여 줘요.", "net": "자료를 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.",
+                     "noname": "이 곡의 이름을 몰라서 찾지 못했어요.", "nofloor": "이 채보의 상수를 몰라서 찾지 못했어요.",
+                     "error": "닮은 곡을 찾지 못했어요."}.get(sim["why"])
+                if has:
+                    s = ("이 곡(회색)과 그래프가 닮고 상수가 조금 낮은 안 친 곡이에요." if sim["near"] else "닮은 곡도, 주성향이 같은 곡도 못 찾았어요." if not sim["rows"]
+                         else ("닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 조금 쉬운 곡을 친 곡에서 골랐어요." if sim["own"]
+                               else "닮은 곡이 없어서, 이 곡(회색)의 주성향인 %s 비중이 큰 조금 쉬운 안 친 곡을 골랐어요.") % sim["main"])
+                if sim.get("fail"):
+                    s = "새 자료를 받지 못해서 받아 둔 자료로 보여 드려요."
+                cap.configure(text=T("자료를 받는 중이에요…" if self._sim_job else s))
+                if not self._sim_job and sim["why"] in (None, "nodb", "net"):
+                    get.configure(text=T("자료 갱신" if has else "자료 받기"))
+                    get.pack(side="left", padx=(8, 0))
+                return draw()
+            ttl.configure(text=T("누적 약점" if weak else "많이 나가는 패턴"))
+            cap.configure(text=T("같은 곡 안에서 다른 노트보다 타이밍이 더 흔들리는 패턴이에요. 확실한 것만 적었어요." if weak
+                                 else "친 노트 중 100% 범위 밖으로 나간 비율이에요. 놓친 노트는 안 셌어요."))
             draw()
+
+        def draw_weak(b, W):
+            rows, x0, x1, h = b["weak"][:8], 108, W - 132, 24
+            if not rows:
+                s = ("아직 뚜렷한 약점이 없어요 (%d곡으로 봤어요)" % b["songs"] if b["ready"]
+                     else "아직 기록이 모자라요. 한 패턴이 서로 다른 8곡에 나오면 알려 드려요 (지금 %d곡)" % b["songs"])
+                return cv.create_text(4, 16, text=T(s), anchor="w", fill=pal.FG, font=(FONT, 9), width=W - 8)
+            top = max(0.5, rows[0][1] - 1.0)
+            for k, (nm, p, n) in enumerate(rows):
+                y = 6 + k * h
+                cv.create_text(x0 - 10, y + 9, text=T(nm), anchor="e", fill=pal.FG, font=(FONT, 9))
+                cv.create_rectangle(x0, y, x1, y + 18, fill=pal.CARD, width=0)
+                cv.create_rectangle(x0, y, x0 + (x1 - x0) * (p - 1.0) / top, y + 18, fill=pal.OKC, width=0)
+                cv.create_text(x1 + 8, y + 9, text="+%.0f%%" % ((p - 1.0) * 100), anchor="w", fill=pal.FG, font=(FONT, 9, "bold"))
+                cv.create_text(W - 4, y + 9, text=T("%d곡" % n), anchor="e", fill=pal.DIM, font=(FONT, 8))
+
+        def draw_sim(m, W):
+            """그래프를 겹쳐서: 이 곡은 회색, 닮은 곡은 색"""
+            from .similar import AX_NAME
+            w, R = W / 3.0, 58
+            for c, (nm, d, f, bpm, g) in enumerate(m["rows"]):
+                x, y = w * c + w / 2, 122
+                at = lambda k, r: (x + R * r * math.sin(2 * math.pi * k / 7), y - R * r * math.cos(2 * math.pi * k / 7))
+                cv.create_text(x, 10, text=nm if len(nm) <= 22 else nm[:21] + "…", fill=pal.FG, font=(FONT, 9, "bold"))
+                cv.create_text(x, 28, text="%s %.1f" % (d, f) + (" · BPM %g" % bpm if bpm else ""), fill=pal.DIM, font=(FONT, 8))
+                if g is None:
+                    cv.create_text(x, y, text=T("그래프 자료 없음"), fill=pal.DIM, font=(FONT, 8))
+                    continue
+                top = max(100.0, max(g), max(m["g"]) if m["g"] is not None else 0)
+                for r in (.5, 1):
+                    cv.create_polygon([at(k, r) for k in range(7)], outline=pal.BTN, fill="")
+                for k in range(7):
+                    a, b_ = at(k, 1.3)
+                    cv.create_text(a, b_, text=T(AX_NAME[k]), fill=pal.DIM, font=(FONT, 7))
+                for v, col in ((m["g"], pal.DIM), (g, pal.OKC)):
+                    if v is not None:
+                        cv.create_polygon([at(k, v[k] / top) for k in range(7)], outline=col, fill="", width=2)
+            cv.create_text(W - 4, 222, text=T("채보 자료: EZ2PATTERN (ez2pattern.kr) · %s에 받음" % m["saved"]), anchor="e", fill=pal.DIM, font=(FONT, 8))
 
         def draw(e=None):
             W = cv.winfo_width()
             cv.delete("all")
             if W < 200:
                 return
-            _, _, avg, rows = self.bars[self.bar_i]
-            rows = rows[:8]
+            if "sim" in self.bars[self.bar_i]:
+                m = self.bars[self.bar_i]["sim"]
+                full = 234 if m.get("rows") else 10
+                if int(cv["height"]) != full:
+                    cv.configure(height=full)
+                return draw_sim(m, W) if m.get("rows") else None
+            full = 24 + max(min(8, len(b.get("rows") or b.get("weak") or ())) for b in self.bars) * 24      # 둘 중 긴 것에 맞춤: 바꿔 봐도 아래 글이 안 밀리게
+            full = max(full, 48)
+            if int(cv["height"]) != full:
+                cv.configure(height=full)
+            b = self.bars[self.bar_i]
+            if "weak" in b:
+                return draw_weak(b, W)
+            avg, rows = b["avg"], b["rows"][:8]
             x0, x1, h = 108, W - 132, 24
             top = max([r[1] for r in rows] + [avg]) or 1.0
             for k, (nm, p, o, n) in enumerate(rows):
@@ -4600,15 +4721,13 @@ class CoachWindow:
             H, x = 6 + len(rows) * h, x0 + (x1 - x0) * avg / top
             cv.create_line(x, 2, x, H, fill=pal.FG, dash=(3, 3))
             cv.create_text(max(x0 + 40, min(x1 - 40, x)), H + 8, text=T("내 평균 %.1f%%" % (avg * 100)), fill=pal.FG, font=(FONT, 8))
-            full = 24 + max(min(8, len(b[3])) for b in self.bars) * h      # 셋 중 가장 긴 것에 맞춤: 바꿔 봐도 아래 글이 안 밀리게
-            if int(cv["height"]) != full:
-                cv.configure(height=full)
         for k in reversed(range(len(self.bars))):
-            b = Btn(hd, text=T(self.bars[k][0]), command=lambda k=k: show(k), bg=pal.BTN, fg=pal.FG, relief="flat", font=(FONT, 9), padx=8)
+            b = Btn(hd, text=T("닮은 곡" if "sim" in self.bars[k] else "누적 약점" if "weak" in self.bars[k] else "이 곡"), command=lambda k=k: show(k), bg=pal.BTN, fg=pal.FG, relief="flat", font=(FONT, 9), padx=8)
             b.pack(side="right", padx=(4, 0))
             btns.insert(0, b)
-        tk.Label(fr, text=T("친 노트 중 100% 범위 밖으로 나간 비율이에요. 놓친 노트는 안 셌어요."), bg=bg, fg=pal.DIM, font=(FONT, 9),
-                 anchor="w").pack(fill="x", pady=(2, 4))
+        get = Btn(hd, text="", command=self.on_charts, bg=pal.BTN, fg=pal.FG, relief="flat", font=(FONT, 9), padx=8)
+        cap = tk.Label(fr, bg=bg, fg=pal.DIM, font=(FONT, 9), anchor="w", justify="left", wraplength=620)
+        cap.pack(fill="x", pady=(2, 4))
         cv.pack(fill="x")
         cv.bind("<Configure>", draw)
         fit = lambda e=None: fr.winfo_exists() and hold.configure(width=max(300, tx.winfo_width() - 28))

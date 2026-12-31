@@ -1306,7 +1306,8 @@ class Tutorial:
             self.go("zero")
 
     def z_click(self):
-        a, z = self.app, self.zs
+        a = self.app
+        z = self.ses.zero_run_state() if self.ses.zero_run_on() else {}      # 화면을 아직 안 그렸어도(곡 중이면 쉼) 누를 수 있음
         if not self.ses.zero_run_on():
             self.z_start()
             self.go("zero")                     # 다시 맞추기: ①부터 보여 줌
@@ -1327,7 +1328,7 @@ class Tutorial:
         on = self.ses.zero_run_on()
         cur = float(self.cfg.get("calib_ms", 0.0))
         fin = self.z_fin()
-        z = self.zs = self.ses.zero_run_state() if on else {}
+        z = self.ses.zero_run_state() if on else {}
         half = z.get("half")
         rs, miss = self.t_zero_lines(on)
         ok = bool(z.get("done") and z.get("inside"))

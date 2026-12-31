@@ -147,7 +147,7 @@ If you change your note skin or gear position, do the "play one song" step again
 - <b>Live indicator</b>: a bar and a number over the gear show how far each note was from the center. You can move and resize it, and clicks pass through it. It can also be sent to OBS.
 - <b>[Judgement line]</b>: your average early (+) / late (−) timing, and the recommended judgement timing with the accuracy you could expect.
 - <b>[Auto center]</b>: play comfortably and it finds the timing that suits you. It never changes the game's settings for you.
-- <b>[Mistake review]</b>: opens after a song and explains where you lost points, which patterns you miss often, your habits across songs, and how to fix them. The <b>[Original]</b> button shows the text before translation.
+- <b>[Mistake review]</b>: opens after a song and explains where you lost points, which patterns you miss often, your habits across songs, and how to fix them. The <b>[Original]</b> button shows the text before translation. <b>[Long-term weak spots]</b> shows patterns where your timing keeps varying more across many songs, and <b>[Similar charts]</b> suggests slightly easier charts with a similar graph. Chart data is downloaded from [EZ2PATTERN](https://ez2pattern.kr) only when you press <b>[Download data]</b>.
 - <b>[Graphs]</b>: error distribution, song flow, density and patterns.
 - <b>[Replay]</b>: your key presses over the chart, with loops and 25-200% speed.
 - <b>Records</b>: with <b>[Save automatically]</b> (on by default), the result screenshot and data of every song stay on your PC.
@@ -365,7 +365,7 @@ The status line, button modes and notices at the top are always visible. Switch 
 ## Is it safe?
 
 - <b>It doesn't touch the game.</b> It does not read game memory or change game files. It only uses screen capture and key input.
-- <b>It doesn't send your data.</b> Key input, screen images and records stay on your PC. It goes online only for setup, updates, checking the song list (<b>[Update song list]</b>), and when you send a message yourself in <b>[Feedback]</b>.
+- <b>It doesn't send your data.</b> Key input, screen images and records stay on your PC. It goes online only for setup, updates, checking the song list (<b>[Update song list]</b>), downloading chart data (<b>[Download data]</b>), and when you send a message yourself in <b>[Feedback]</b>.
 - <b>It records game keys only</b>, and only while the game or DmJudge is the active window.
 - <b>All source code is public.</b> There is no exe. The code here runs as is with official Python.
 

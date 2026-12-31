@@ -50,6 +50,7 @@ SLOW_BEAT = 0.70      # 3/4박(점8분) 이상 → 드문 노트
 FAST_BEAT = 0.27      # 16분(1/4박) 이하이거나
 FAST_MS = 145.0       # 손이 실제로 이 ms 안에 다시 눌러야 하면(BPM이 높은 곡의 8분 등) → 연타·트릴·계단
 GRID_MIN_SCORE = 0.85  # 이 이상 격자에 맞는 구간만 박자 기준 사용
+GRID_MERGE_MS = 15.0   # 박자를 찾을 때: 이 안에 이어서 도달한 노트는 한 번으로 (동시치기가 살짝 벌어져 읽히면 엉뚱한 BPM이 맞아 보임)
 GRID_TOL_MS = 4.0      # 격자에 '맞는다'고 보는 오차 (기록 시각은 박자 위치와 표준편차 1 ms 안팎)
 RESCUE_KEY_MS = 80.0   # 곡이 끝난 뒤: 확신도가 낮아 버려진 노트 후보 중, 이 안에 같은 레인 키를 누른 것은 노트로 살림
 
@@ -460,10 +461,40 @@ def _grid_fit(gaps, bpms, with_dev=False):
     return score, cx
 
 
+def _beat_unit(t, res):
+    """같은 리듬은 BPM의 절반·두 배로도 맞는다 → 가장 흔한 빠른 간격이 16분이 되는 쪽으로 (사용자: 105의 32분 = 210의 16분).
+    절반·두 배를 빼고 같은 BPM인 구간끼리 모아 한 번에 정한다 (한 곡 안에서 140과 280이 섞이지 않게)"""
+    gaps = np.diff(t)
+    ok = (gaps > 25.0) & (gaps < 2000.0)
+    out, done = list(res), [False] * len(res)
+    for i, w in enumerate(res):
+        if done[i]:
+            continue
+        same = [j for j, v in enumerate(res) if not done[j] and abs((math.log2(v[2] / w[2]) + 0.5) % 1.0 - 0.5) < 0.012]
+        m = np.zeros(len(gaps), bool)
+        for j in same:
+            done[j] = True
+            m |= (t[1:] >= res[j][0]) & (t[1:] < res[j][1])
+        g = gaps[m & ok]
+
+        def count(bpm, beat):
+            return int(np.count_nonzero(np.abs(g - beat * 60000.0 / bpm) <= GRID_TOL_MS))
+        b = Counter(round(res[j][2], 1) for j in same).most_common(1)[0][0]
+        while b / 2 >= 118.0 and count(b, 1 / 2) > count(b, 1 / 4):       # 8분이 더 많음 → 절반
+            b /= 2
+        while b * 2 < 300.0 and count(b, 1 / 8) > count(b, 1 / 4):        # 32분이 더 많음 → 두 배
+            b *= 2
+        for j in same:
+            out[j] = (res[j][0], res[j][1], b, res[j][3])
+    return out
+
+
 def beat_grid(times, win=8000.0, step=4000.0):
     """곡 안 시간 구간별 BPM 추정 → [(구간 시작, 끝, BPM, 맞는 정도)].
     변속곡도 구간마다 따로 잡는다. 같은 패턴이 BPM과 상관없이 같은 이름(몇 분음표)으로 묶이게 하는 데 쓴다."""
     t = np.asarray(sorted(times), dtype=float)
+    if len(t) > 1:                            # 거의 같이 도달한 노트는 묶음의 가운데 시각 하나로
+        t = np.array([np.median(x) for x in np.split(t, np.flatnonzero(np.diff(t) > GRID_MERGE_MS) + 1)])
     if len(t) < 12:
         return []
     bpms = np.arange(60.0, 400.0, 0.1)        # (맞는 범위를 찾은 뒤 0.02 간격으로 다시 다듬음)
@@ -508,7 +539,7 @@ def beat_grid(times, win=8000.0, step=4000.0):
                 bpm, sc = float(cb), float(s3[0])
                 break
         res.append((a, b, bpm, sc))
-    return res
+    return _beat_unit(t, res)
 
 
 def beat_at(grid, t):
@@ -1743,7 +1774,7 @@ def _an_shape(H, N, allst, drrr_ids, is_fast, runs, stairs, trills):
     notes = [{"t": x["t"] - t_first, "ch": x["ch"], "e": x["e"], "hand": x["hand"], "tags": x["tags"],
               "jp": x.get("jack_pos", 0), "sd": x.get("stair_dir", 0), "gs": x.get("gsize", 1), "hs": x.get("hold_same_hand"),
               "nv": note_value(x.get("beat_p")), "er": x.get("e_raw", x["e"]), "bp": x.get("beat_p"),
-              "fp": bool(x.get("fast_p")), "fn": bool(x.get("fast_n"))} for x in N]
+              "fp": bool(x.get("fast_p")), "fn": bool(x.get("fast_n")), "ln": x.get("ln", 0.0)} for x in N]
     return notes, shape, t_first
 
 
@@ -1783,7 +1814,7 @@ def analyze(arrs, hits, keys, vch, cfg, mode, js_calib, win=None, grid=None):
     groups.append(cur)
     gt = [g[0]["t"] for g in groups]
     if grid is None:                 # (시험용으로 정답 격자를 넣을 수 있게)
-        grid = beat_grid(gt)
+        grid = beat_grid([x["t"] for x in N])
 
     seen_b = {}                      # 시각 → beat_at (같은 시각을 여러 번 물어봄)
 
@@ -1872,6 +1903,16 @@ def analyze(arrs, hits, keys, vch, cfg, mode, js_calib, win=None, grid=None):
 
     # 박자 요약
     bpm_main, gridsum = _an_beats(N, grid)
+
+    # 롱노트를 누르고 있은 길이 (닮은 곡의 그래프용)
+    ups = defaultdict(list)
+    for t, k, dn in sorted(keys):
+        if not dn and k in key2ch:
+            ups[key2ch[k]].append(t)
+    for x in N:
+        if x["long"] and x["press"] is not None:
+            i = bisect.bisect_right(ups[x["ch"]], x["press"])
+            x["ln"] = ups[x["ch"]][i] - x["press"] if i < len(ups[x["ch"]]) else 0.0
 
     # 패턴 모양(진입·몰아침·순서·뭉개짐)
     notes, shape, t_first = _an_shape(H, N, allst, drrr_ids, is_fast, runs, stairs, trills)
@@ -3498,37 +3539,97 @@ def mark_partial(hist, results, ok):
 
 def save_history(h):
     from .config import save_json
-    save_json(history_path(), h[-400:])
+    save_json(history_path(), [_slim(x) for x in h[:-HIST_FULL]] + h[-HIST_FULL:])
+
+
+HIST_FULL = 400         # 최근 이만큼은 모두, 더 오래된 판은 누적 약점에 쓰는 숫자만 남김 (판 수 제한 없음)
+_SLIM = ("when", "ts", "start", "mode", "judge", "n", "mean", "sd", "miss", "len", "tags", "skip")
+
+
+def _slim(h):
+    return {k: h[k] for k in _SLIM if k in h}
 
 
 PAT_SHORT = {"burger": "햄부기", "laser": "레이저", "trill": "트릴", "drrr": "드르륵", "pillstream": "알약폭타", "pill": "알약", "dstair": "겹계단",
              "stair": "계단", "ddak": "따닥", "stream": "폭타", "jack": "연타", "zure": "즈레", "chord3": "3개 이상 동치",
              "chord2": "2개 동치", "hold": "롱잡", "trigger": "트리거", "side": "사이드", "long": "롱노트"}
-BAR_LAST = 20           # '최근' 곡 수
-BAR_MIN = 200           # 여러 곡을 합쳤을 때 이보다 적게 나온 패턴은 비율이 들쭉날쭉해 뺌 (곡 하나는 MIN_N)
+WEAK_SONGS = 8          # 누적 약점: 패턴이 서로 다른 채보 이만큼에 나와야 판단
+WEAK_LEAST = 1.05       # 누적 약점: 곡 전체보다 이만큼은 더 흔들려야 말함
+
+
+def _chart_of(h):
+    return h.get("len"), h["n"] + h["miss"], {k: v[0] + v[3] for k, v in h["tags"].items()}
+
+
+def _same_chart(a, b):
+    """기록 두 개가 같은 채보인지 (곡 이름이 없는 기록이라 노트 수·패턴 개수·길이로). a, b: _chart_of"""
+    (la, n, s), (lb, m, t) = a, b
+    if la and lb and abs(la - lb) > 2.0 or abs(n - m) > 0.03 * max(n, m):
+        return False
+    return sum(abs(s.get(k, 0) - t.get(k, 0)) for k in set(s) | set(t)) <= 0.12 * sum(s.values())
+
+
+def _t_crit(d):
+    """t분포 한쪽 1/1000 자리 (자유도 d, 정규분포에서 펼친 식)"""
+    z = 3.0902
+    return (z + (z ** 3 + z) / (4 * d) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * d * d)
+            + (3 * z ** 7 + 19 * z ** 5 + 17 * z ** 3 - 15 * z) / (384 * d ** 3))
+
+
+def weak_patterns(mode, hist):
+    """누적 약점: 같은 곡 안에서 그 패턴의 타이밍이 곡 전체보다 얼마나 더 흔들리는지를 채보마다 재서 합침.
+    → ([(패턴, 배수, 채보 수)] 많이 흔들리는 순, 채보 수, 판단할 만큼 쌓인 패턴이 있는지)
+    곡 전체가 치우친 것은 빼고, 흔들림은 비율이라 판정 종류가 달라도 합침. 같은 채보를 여러 번 친 것은 한 번으로 셈.
+    우연을 약점이라 하지 않게 한쪽 1/1000보다 뚜렷한 것만 (시험: 개발기준/도구/패턴성향/accum2.py)"""
+    charts, heads, near = [], [], defaultdict(list)          # near: 노트 수(3% 폭 칸) → 채보 번호. 옆 칸까지만 견주면 모두와 견준 것과 같음
+    for h in hist:
+        if h.get("mode") != mode or h.get("skip") or not h.get("sd") or not h.get("tags"):
+            continue
+        a = _chart_of(h)
+        z = int(math.log(max(1, a[1])) / 0.0305)
+        i = next((i for i in sorted(near[z - 1] + near[z] + near[z + 1]) if _same_chart(heads[i], a)), None)
+        if i is None:
+            near[z].append(len(charts))
+            charts.append([h])
+            heads.append(a)
+        else:
+            charts[i].append(h)
+    got = defaultdict(list)
+    for c in charts:
+        one = defaultdict(list)
+        for h in c:
+            for k, v in h["tags"].items():
+                if k in PAT_SHORT and v[0] >= 10 and v[2] > 0:
+                    # -1/(4n): 노트가 n개뿐일 때 흔들림이 이론상 치우치는 만큼
+                    one[k].append((math.log(math.hypot(v[2], v[1] - h["mean"]) / h["sd"]) - 0.25 / v[0], v[0]))
+        for k, v in one.items():
+            n = sum(x[1] for x in v)
+            got[k].append((sum(x[0] * x[1] for x in v) / n, 1.0 / (0.02 + 0.5 / n)))      # 노트가 많은 채보를 더 믿되, 한 채보가 다 정하지는 않게
+    out = []
+    ready = [k for k, v in got.items() if len(v) >= WEAK_SONGS]
+    for k in ready:
+        v, n = got[k], len(got[k])
+        w = sum(x[1] for x in v)
+        m = sum(x[0] * x[1] for x in v) / w
+        se = math.sqrt(sum((x[1] * (x[0] - m)) ** 2 for x in v)) / w * math.sqrt(n / (n - 1.0))
+        if math.exp(m) >= WEAK_LEAST and m > se * _t_crit(n - 1):
+            out.append((PAT_SHORT[k], math.exp(m), n))
+    return sorted(out, key=lambda r: -r[1]), len(charts), bool(ready)
 
 
 def pattern_bars(rep, hist):
-    """패턴마다 100% 범위 밖으로 친 비율: [(이름, 곡 수, 전체 비율, [(패턴, 비율, 밖, 친 노트)] 많이 나가는 순)]
-    이 곡 / 최근 / 전체. 기록은 같은 버튼·같은 판정 종류끼리만. 놓친 노트는 분석기가 못 본 것과 섞일 수 있어 안 셈"""
-    def rows(cs, least):
-        sm = defaultdict(lambda: [0, 0])
-        for c in cs:
-            for k, v in c.items():
-                sm[k][0] += v[0]
-                sm[k][1] += v[1]
-        n = sum(v[1] for v in sm.values())
-        out = [(PAT_SHORT[k], v[0] / v[1], v[0], v[1]) for k, v in sm.items() if k in PAT_SHORT and v[1] >= least]
-        return sum(v[0] for v in sm.values()) / max(1, n), sorted(out, key=lambda r: (-r[1], -r[3]))
-    res = [] if read_note(rep) else [("이 곡", 1) + rows([{k[1]: v for k, v in out_counts(rep)[0].items() if k[0] == "pat"}], MIN_N)]
-    H = [h for h in hist if h.get("mode") == rep["mode"] and h.get("oc") and not h.get("skip")]
-    kind = judge_of(rep)                               # 지금 보는 곡의 판정 종류
-    H = [{k[4:]: v for k, v in h["oc"].items() if k.startswith("pat|")} for h in H if h.get("judge", "normal") == kind]
-    if len(H) > 1:
-        res.append(("최근 %d곡" % min(BAR_LAST, len(H)), min(BAR_LAST, len(H))) + rows(H[-BAR_LAST:], BAR_MIN))
-    if len(H) > BAR_LAST:
-        res.append(("전체 %d곡" % len(H), len(H)) + rows(H, BAR_MIN))
-    return [r for r in res if r[3]]
+    """막대그래프 자료. 이 곡 = {"avg": 전체 비율, "rows": [(패턴, 100% 밖 비율, 밖, 친 노트)] 많이 나가는 순}
+    누적 약점 = {"weak": [(패턴, 배수, 채보 수)], "songs": 채보 수, "ready": 판단할 만큼 쌓였는지}. 놓친 노트는 분석기가 못 본 것과 섞일 수 있어 안 셈"""
+    res = []
+    if not read_note(rep):
+        c = {k[1]: v for k, v in out_counts(rep)[0].items() if k[0] == "pat"}
+        rows = [(PAT_SHORT[k], v[0] / v[1], v[0], v[1]) for k, v in c.items() if k in PAT_SHORT and v[1] >= MIN_N]
+        if rows:
+            res.append({"avg": sum(v[0] for v in c.values()) / max(1, sum(v[1] for v in c.values())), "rows": sorted(rows, key=lambda r: (-r[1], -r[3]))})
+    weak, songs, ready = weak_patterns(rep["mode"], hist)
+    if songs:
+        res.append({"weak": weak, "songs": songs, "ready": ready})
+    return res
 
 
 def _game_nb(g):

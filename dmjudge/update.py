@@ -17,7 +17,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.9.11"
+VERSION = "0.9.12"
 MAX_BYTES = 40 * 1024 * 1024
 _BUSY = ("check", "down", "test")
 
@@ -92,7 +92,7 @@ def digest(b):
     return hashlib.sha256(b.replace(b"\r\n", b"\n")).hexdigest()
 
 
-_KEEP_FILES = {"config.json", "results.json", "songdb_user.json", "coach_history.json", "error_log.txt", "capture_crash.log"}
+_KEEP_FILES = {"config.json", "results.json", "songdb_user.json", "chartdb_user.json", "coach_history.json", "error_log.txt", "capture_crash.log"}
 _KEEP_DIRS = {"dumps", "_update", "__pycache__", ".venv", ".git"}
 
 

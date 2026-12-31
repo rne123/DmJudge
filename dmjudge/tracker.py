@@ -294,12 +294,16 @@ class NoteTracker:
                     # 레인 하나가 끝까지 그 색이면 반폭 노트 (일반 노트는 레인보다 좁음): 옆 레인은 겹친 노트가 덮은 것
                     two &= ((lc3 > 1).sum(0) >= 2) | (lc3.max(0) >= self._full_n[1] - 1)
                 ok = (cnt >= n55) | ((cnt >= nw) & two)
-                if hl and c.get(("trig" if k_ == "t" else "side") + "_sv") and ok.any():
+                # 반폭 노트는 반쪽을 통째로 덮으므로, 트리거 몸통이 일부만 덮고 그 사이로 사이드가 보일 수는 없음 → 덮은 노트로 안 침
+                other = bright[c0:c1] & ~sub
+                if k_ == "s" and ("t", h) in wide_ok:
+                    other &= ~(trig[c0:c1] & wide_ok["t", h])
+                if hl and ok.any():
                     # 바꾼 색이 일반 노트와 비슷할 때: 떨어진 일반 노트 두 개(L1+L3)는 반폭 노트가 아님.
                     # 반폭 노트라면 모든 레인에 그 색이 보이거나 다른 노트가 덮고 있어야 함
                     # 이어진 줄의 절반 넘게 그럴 때만 뺌: 긴 몸통 위에 글자가 겹친 몇 줄 때문에 몸통이 둘로 잘리지 않게
                     whole = np.ones(rows, bool)
-                    for lc_, f_, nd, bs in zip(lc3, hl["full"], hl["need"], self._count(bright[c0:c1] & ~sub, hl["ispan"])):
+                    for lc_, f_, nd, bs in zip(lc3, hl["full"], hl["need"], self._count(other, hl["ispan"])):
                         whole &= (lc_ >= 0.3 * f_) | (bs >= nd)
                     for a_, b_ in zip(*_edges(ok)):
                         if 2 * np.count_nonzero(whole[a_:b_]) < b_ - a_:
@@ -345,7 +349,7 @@ class NoteTracker:
                         # 반쪽의 모든 레인이 '반폭 노트 조각' 또는 '그 색이 아닌 노트'로 덮였는지
                         if not cov_box:
                             cov = np.ones(rows, bool)
-                            for f_, nd, bs in zip(full, hl["need"], self._count(bright[c0:c1] & ~sub, hl["ispan"])):
+                            for f_, nd, bs in zip(full, hl["need"], self._count(other, hl["ispan"])):
                                 cov &= bs >= nd if f_ is None else (bs >= nd) | f_
                             cov_box.append(cov)
                         return cov_box[0]
@@ -386,6 +390,8 @@ class NoteTracker:
                                     z_ = get_cov()[p_:q_]
                                     if 2 * np.count_nonzero(z_) > q_ - p_ and all(y_ - x_ <= dark for x_, y_ in zip(*_edges(~z_))):
                                         ok[p_:q_] = True
+                if hl and k_ == "s" and ok.any():
+                    self._drop_corners(ok, h, lc3, other, bright, mask, hl)
                 if ok.any():
                     wide_ok[k_, h] = ok
                     out += self._runs(ok.copy(), name, rows, top)
@@ -418,6 +424,32 @@ class NoteTracker:
             a_, b_ = self._lane_span[l]
             out += self._runs(on, LANES[l], rows, top, ring, [w for (_, h), w in wide_ok.items() if c.get("precise") and h in (self.half_of[a_], self.half_of[b_ - 1])])
         return out
+
+    def _drop_corners(self, ok, h, lc, other, bright, mask, hl):
+        """나란히 붙은 둥근 일반 노트 셋(예: 청록·초록·청록)을 초록 노트가 겹친 사이드로 읽지 않음 (ok에서 그 줄을 뺌).
+        진짜 반폭 노트는 다른 노트가 덮지 않은 레인을 옆 레인과의 경계까지 채움. 일반 노트는 끝이 둥글어, 맨 위·아래 줄에서
+        경계 쪽 모서리가 까맣게 파임 (2026-12-31 Frontline: L4~L6 여섯 레인 동시치기를 SR로 읽고 L4·L6을 놓침)"""
+        cov = None
+        for a, b in zip(*_edges(ok)):
+            if not 5 <= b - a <= 0.6 * self.lw:
+                continue
+            seen = lc[:, a:b] >= 0.3 * np.array(hl["full"])[:, None]                  # 그 색이 보이는 레인
+            own = 2 * seen.sum(1) >= b - a
+            if own.all():
+                continue
+            if cov is None:
+                cov = self._count(other, hl["ispan"])
+            hid = ~own & (2 * (cov[:, a:b] >= np.array(hl["need"])[:, None]).sum(1) >= b - a)       # 다른 노트가 덮은 레인
+            a_, b_ = max(0, a - 3), min(len(ok), b + 3)
+            cuts = []
+            for j, (p, q) in enumerate(self._half_gap[h]):                            # 레인 j와 j+1 사이
+                if own[j] and hid[j + 1] or hid[j] and own[j + 1]:
+                    k, o = (j, j + 1) if own[j] else (j + 1, j)
+                    dark = ~(bright[p:q, a_:b_] | mask[p:q, a_:b_])
+                    cuts.append(np.count_nonzero((lc[k, a_:b_] >= 0.3 * hl["full"][k]) & (cov[o, a_:b_] >= hl["need"][o])
+                                                 & (dark[:-1] & dark[1:]).any(0)))
+            if cuts and min(cuts) >= 2:
+                ok[a:b] = False
 
     @staticmethod
     def _own_color(m, V):
@@ -499,17 +531,29 @@ class NoteTracker:
         # 3) 고리 모양 동그란 노트: 위 테두리 / (가운데 무늬) / 아래 테두리 조각 사이가 전부 '고리 옆면' 줄이고,
         #    합친 높이가 레인 폭 정도(동그라미 지름, 0.7~1.35배)이면 한 노트로 합친다
         if ring is not None:
+            # 롱노트의 머리나 꼬리가 화면(가림 구간) 밖: 옆면이 끝까지 이어져 있으면 거기까지 한 노트
+            for a, b in ((0, len(mask)),) if bd is None else ((0, bd[0]), (bd[1], len(mask))):
+                q = np.flatnonzero(mask[a:b])
+                if len(q):
+                    if q[0] and ring[a:a + q[0]].mean() >= 0.95:
+                        mask[a:a + q[0]] = True
+                    if a + q[-1] + 1 < b and ring[a + q[-1] + 1:b].mean() >= 0.95:
+                        mask[a + q[-1] + 1:b] = True
+            st, en = _edges(mask)
             i = 0
             while i < len(st) - 1:
-                j = i
+                j, long_ = i, en[i] - st[i] > 1.35 * self.lw
                 while j + 1 < len(st):
                     a, b = en[j], st[j + 1]
-                    if b - a > 1.0 * self.lw or en[j + 1] - st[i] > 1.35 * self.lw:
+                    # 원 하나의 속은 레인 폭보다 길 수 없음: 옆면만 그보다 길게 이어지면 롱노트 몸통 (머리와 꼬리를 노트 둘로 보지 않게)
+                    body = b - a > 1.0 * self.lw and ring[a:b].mean() >= 0.95
+                    if not body and (b - a > 1.0 * self.lw or (en[j + 1] - st[i] > 1.35 * self.lw and not long_ and en[j + 1] - st[j + 1] <= 1.35 * self.lw)):
                         break
                     if bd is not None and a <= bd[0] < b + 1 and bd[1] > a:
                         break
                     if ring[a:b].mean() < 0.8:
                         break
+                    long_ |= body or en[j + 1] - st[j + 1] > 1.35 * self.lw
                     j += 1
                 n_ = len(mask)
                 top0 = 0 if bd is None or st[i] < bd[1] else bd[1]
@@ -1663,6 +1707,11 @@ class JudgeLineWatch:
             return None
         self.ref = self.tmpl
         return self.ref
+
+    def idle(self, t):
+        """이번 화면은 안 봐도 되는가: 이 곡에서 모양을 확인했고 방금(0.3초 안) 보였으면 0.05초마다만 봄. 안 보이기 시작하면 매 장 봄"""
+        return (self.sure and self.playing and self.shown is not None and 0.0 <= t - self.shown < 300.0
+                and bool(self.buf) and 0.0 <= t - self.buf[-1][0] < 50.0)
 
     def feed(self, frame, t, arrived: bool, covered: bool, gated: int = 0):
         """arrived: 이번 프레임에 확실한 도달이 있었음 / covered: 판정선 쪽으로 이어지는 노트가 보임

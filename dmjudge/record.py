@@ -454,6 +454,22 @@ def own_song(name, songs):
     return ([s for s in songs if s.get("result")] or songs)[-1:]
 
 
+def song_of(name):
+    """기록 파일 이름 → (곡, 버튼, 난이도). 이름이 확실하지 않거나 직접 저장한 기록이면 None"""
+    import re
+    m = re.match(_SONG, name[:-8]) if name.endswith("_raw.csv") else None
+    return (m["song"], m["btn"], m["lv"]) if m and "곡이름모름" not in m["song"] and not m["song"].startswith("확인필요_") else None
+
+
+def song_at(folder, start):
+    """방금 친 곡의 (곡, 버튼, 난이도): 새 기록 셋 가운데 곡 시작 시각이 들어 있는 것. 아직 저장 전이면 None"""
+    for f, _ in list_songs(folder)[:3]:
+        sp = raw_span(os.path.join(folder, f))
+        if sp and sp[0] - 1500.0 <= start <= sp[1]:
+            return song_of(f)
+    return None
+
+
 def list_songs(folder):
     """기록 폴더의 곡들, 새것부터: [(파일 이름, 보여 줄 글)]. 파일 이름만 보고 내용은 읽지 않음"""
     import re

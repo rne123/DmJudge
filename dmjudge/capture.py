@@ -904,6 +904,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     hid = [False, -1e9]          # 게임 창이 안 보임 / 마지막으로 확인한 시각
     by_front = mon0 and bool(cfg.get("focus_only", True))      # 게임 창이 아닐 때의 키도 받도록 설정했으면 창을 안 따짐
     hb_sent = [0.0]
+    btn_ok, got_t = False, -1e9          # 버튼이 확실해져 그만 보는 중 / 마지막 확실한 도달
     while not stop_evt.is_set():
         check_result()
         check_title()
@@ -933,14 +934,18 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             was, hid[0], hid[1] = hid[0], not game_in_front(), t
             if was and not hid[0]:               # 게임으로 돌아옴: 나가기 전에 보던 노트는 이미 없음
                 trackers = {k_: make_tracker(geom, cfg, k_) for k_ in trackers}
-                wake_t = t + 500.0
+                wake_t, btn_ok = t + 500.0, False
         rest = hid[0] or (t > wake_t and 0.0 <= t - look_t < REST_MS and jwatch.away(t))
         if not rest:
             look_t = t
         n_gated = 0                  # 그동안 버린 확실한 도달 수 (꾸준히 나오면 곡이 다시 시작된 것으로 봄)
-        # 정하기 전에는 12ms마다, 정한 뒤에는 0.1초마다 (틀렸으면 바로잡게)
-        g_ = None if rest else finder.feed(frame, t, 12.0 if det["sent"] is None or finder.count < finder.NEED else 100.0)
+        # 정하기 전에는 12ms마다, 정한 뒤에는 0.1초마다 (틀렸으면 바로잡게). 확실해지면 그만 보고, 새 곡이거나 노트가 2초 끊기면
+        # 다시 봄 (버튼을 바꾸려면 곡을 나가야 하므로 그동안 노트가 끊김)
+        if det["sent"] is None or not finder.sure or not 0.0 <= t - got_t < 2000.0:
+            btn_ok = False
+        g_ = None if rest or btn_ok else finder.feed(frame, t, 12.0 if det["sent"] is None or finder.count < finder.NEED else 100.0)
         if g_ is not None and (auto or g_ == cur_n[0] or finder.firm):
+            btn_ok = g_ == det["sent"] and finder.firm
             det["ok"] = True                 # 이번 곡에서 버튼을 알아냄 (곡 시작을 확인하는 동안에도)
             if g_ != cur_n[0]:
                 cur_n[0] = g_
@@ -962,7 +967,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             for (ch, ta, conf, is_long), nid in zip(evs, tr.last_ids):
                 q.put(("arr", lanes, ch, ta, conf, bool(is_long), nid))
                 if conf >= 1:
-                    got = True
+                    got, got_t = True, t
                     rs["n"] += 1
                     if det["sent"] is None and det["n"] >= 0:
                         det["n"] += 1
@@ -996,9 +1001,11 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 # (게임 FAST/SLOW 글자가 떠 있어도 예상은 안 틀어짐: 글자를 그려 넣은 화면과 비교해 99%가 0.1ms 안)
                 q.put(("pred", lanes, [(x[0], x[1], x[2], bool(x[3]), bool(x[4]) if len(x) > 4 else False) for x in pr]))
         try:
-            tr0_ = trackers.get(cur_n[0]) or next(iter(trackers.values()))
-            covered = not rest and jwatch.cover_from(getattr(tr0_, "last_blobs", ()), t)
-            jev = jwatch.feed(frame, t, got, covered, n_gated)
+            jev = None
+            if got or not jwatch.idle(t):
+                tr0_ = trackers.get(cur_n[0]) or next(iter(trackers.values()))
+                covered = not rest and jwatch.cover_from(getattr(tr0_, "last_blobs", ()), t)
+                jev = jwatch.feed(frame, t, got, covered, n_gated)
         except Exception:
             log_error("판정선 보기")
             jev = None
